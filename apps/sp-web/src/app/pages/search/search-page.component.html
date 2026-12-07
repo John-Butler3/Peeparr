@@ -38,9 +38,20 @@
     </div>
   } @else if (!searched()) {
     <p class="state">Start typing to search scenes, performers, and studios.</p>
+  } @else if (!hasResults() && failed()) {
+    <div class="state" data-testid="search-failed">
+      <p>Couldn't search right now: the catalog didn't answer.</p>
+      <button type="button" class="show-more-button" (click)="retrySearch()">Retry</button>
+    </div>
   } @else if (!hasResults()) {
     <p class="state">No matches for "{{ queryInput() }}".</p>
   } @else {
+    @if (failed()) {
+      <p class="state" data-testid="search-partial">
+        Some results couldn't load.
+        <button type="button" class="show-more-button" (click)="retrySearch()">Retry</button>
+      </p>
+    }
     @if (performerResults().length > 0) {
       <section class="result-section">
         <h2>Performers</h2>
@@ -62,7 +73,14 @@
           }
         </div>
         @if (performersShown.hasMore(performerResults().length, perRow())) {
-          <button type="button" class="show-more-button" [style.--per-row]="perRow()" (click)="performersShown.more()">Show more</button>
+          <button
+            type="button"
+            class="show-more-button"
+            [style.--per-row]="perRow()"
+            (click)="performersShown.more()"
+          >
+            Show more
+          </button>
         }
       </section>
     }
@@ -78,14 +96,23 @@
                   <img appLogoContrast [src]="item.imageUrl" [alt]="item.name" loading="lazy" />
                 </span>
               } @else {
-                <span class="tile-logo placeholder" aria-hidden="true">{{ item.name.charAt(0).toUpperCase() }}</span>
+                <span class="tile-logo placeholder" aria-hidden="true">{{
+                  item.name.charAt(0).toUpperCase()
+                }}</span>
               }
               <span class="tile-name">{{ item.name }}</span>
             </a>
           }
         </div>
         @if (studiosShown.hasMore(studioResults().length, perRow())) {
-          <button type="button" class="show-more-button" [style.--per-row]="perRow()" (click)="studiosShown.more()">Show more</button>
+          <button
+            type="button"
+            class="show-more-button"
+            [style.--per-row]="perRow()"
+            (click)="studiosShown.more()"
+          >
+            Show more
+          </button>
         }
       </section>
     }
@@ -107,11 +134,12 @@
           }
         </div>
         @if (scenesShown.hasMore(sceneResults().length)) {
-          <button type="button" class="show-more-button" (click)="scenesShown.more()">Show more</button>
+          <button type="button" class="show-more-button" (click)="scenesShown.more()">
+            Show more
+          </button>
         }
       </section>
     }
-
   }
 
   <app-scene-request-modal

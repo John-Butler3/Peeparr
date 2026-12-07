@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
 import { SceneQuickRequestService } from '../../core/requests/scene-quick-request.service';
 import { DiscoverService } from '../../core/api/discover.service';
@@ -103,7 +103,9 @@ describe('SearchPageComponent', () => {
       getPerformersFeed: vi
         .fn()
         .mockReturnValue(of(options?.performersResponse ?? buildPerformersResponse())),
-      getStudiosFeed: vi.fn().mockReturnValue(of(options?.studiosResponse ?? buildStudiosResponse())),
+      getStudiosFeed: vi
+        .fn()
+        .mockReturnValue(of(options?.studiosResponse ?? buildStudiosResponse())),
       getSceneStreamUrl: vi.fn().mockReturnValue(
         of({
           streamUrl: 'http://stash.local/stream?apikey=secret',
@@ -238,5 +240,27 @@ describe('SearchPageComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('No matches for "nothing".');
+  });
+  it("says the search couldn't run, with a retry, when the catalog didn't answer", async () => {
+    const { fixture, discoverService } = await renderPage({ q: 'busy' });
+    const down = () => throwError(() => new Error('502'));
+    discoverService.getScenesFeed.mockReturnValue(down());
+    discoverService.getPerformersFeed.mockReturnValue(down());
+    discoverService.getStudiosFeed.mockReturnValue(down());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    fixture.detectChanges();
+
+    const failed = fixture.nativeElement.querySelector('[data-testid="search-failed"]');
+    expect(failed).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('No matches');
+
+    discoverService.getScenesFeed.mockReturnValue(of(buildScenesResponse()));
+    discoverService.getPerformersFeed.mockReturnValue(of(buildPerformersResponse()));
+    discoverService.getStudiosFeed.mockReturnValue(of(buildStudiosResponse()));
+    (failed.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="search-failed"]')).toBeNull();
   });
 });

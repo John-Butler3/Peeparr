@@ -626,7 +626,7 @@ describe('ScenesService', () => {
         .fn()
         .mockImplementation((config: { performerId: string }) => {
           if (config.performerId === 'performer-2') {
-            return Promise.reject(new Error('not found'));
+            return Promise.reject(new NotFoundException('not found'));
           }
           return Promise.resolve({
             total: 1,
@@ -1517,7 +1517,7 @@ describe('ScenesService', () => {
         .fn()
         .mockImplementation((config: { performerId: string }) => {
           if (config.performerId === 'performer-2') {
-            return Promise.reject(new Error('not found'));
+            return Promise.reject(new NotFoundException('not found'));
           }
           return Promise.resolve({
             total: 1,

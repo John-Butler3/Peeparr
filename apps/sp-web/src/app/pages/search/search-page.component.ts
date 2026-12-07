@@ -24,6 +24,7 @@ import {
   forkJoin,
   of,
   switchMap,
+  tap,
 } from 'rxjs';
 import { onShowingPage } from '../../core/navigation/page-fade.service';
 import { DiscoverService } from '../../core/api/discover.service';
@@ -75,6 +76,8 @@ export class SearchPageComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly queryInput = signal('');
   protected readonly loading = signal(false);
   protected readonly searched = signal(false);
+  /** Some of the lookups failed (the catalog was busy or down): not "no matches". */
+  protected readonly failed = signal(false);
   protected readonly sceneResults = signal<SceneExplorerItem[]>([]);
   protected readonly performerResults = signal<PerformerFeedItem[]>([]);
   protected readonly studioResults = signal<StudioFeedItem[]>([]);
@@ -265,7 +268,9 @@ export class SearchPageComponent implements OnInit, AfterViewInit, OnDestroy {
       items: [] as StudioFeedItem[],
     };
 
+    let failures = 0;
     this.loading.set(true);
+    this.failed.set(false);
     return forkJoin({
       scenes: this.discoverService
         .getScenesFeed(
@@ -279,17 +284,42 @@ export class SearchPageComponent implements OnInit, AfterViewInit, OnDestroy {
           [],
           query,
         )
-        .pipe(catchError(() => of(emptyScenes))),
+        .pipe(
+          catchError(() => {
+            failures += 1;
+            return of(emptyScenes);
+          }),
+        ),
       performers: this.discoverService
         .getPerformersFeed(1, SearchPageComponent.RESULTS_PER_SOURCE, {
           name: query,
           favoritesOnly: this.favoritePerformersOnly(),
         })
-        .pipe(catchError(() => of(emptyPerformers))),
+        .pipe(
+          catchError(() => {
+            failures += 1;
+            return of(emptyPerformers);
+          }),
+        ),
       studios: this.discoverService
         .getStudiosFeed(1, SearchPageComponent.RESULTS_PER_SOURCE, { name: query })
-        .pipe(catchError(() => of(emptyStudios))),
-    }).pipe(finalize(() => this.loading.set(false)));
+        .pipe(
+          catchError(() => {
+            failures += 1;
+            return of(emptyStudios);
+          }),
+        ),
+    }).pipe(
+      tap(() => this.failed.set(failures > 0)),
+      finalize(() => this.loading.set(false)),
+    );
+  }
+
+  protected retrySearch(): void {
+    const query = this.queryInput().trim();
+    if (query) {
+      this.runSearch(query);
+    }
   }
 
   private applySearchResult(
