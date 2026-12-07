@@ -62,10 +62,10 @@ export class TpdbAdapter implements CatalogAdapter {
   // object on every site.
   private static readonly EXCLUDABLE_NETWORK_NAMES = ['manyvids', 'fansdb'];
   private readonly logger = new Logger(TpdbAdapter.name);
-  /** Fresh 5 minutes; then served at once and refreshed behind, up to 6 hours. */
+  /** Fresh 5 minutes; then served at once and refreshed behind, up to a day. */
   private readonly responses = new ProviderResponseCache({
     freshMs: 5 * 60_000,
-    staleMs: 6 * 60 * 60_000,
+    staleMs: 24 * 60 * 60_000,
     maxBytes: 64 * 1024 * 1024,
   });
 
