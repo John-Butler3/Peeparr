@@ -1,3 +1,4 @@
+import { isCatalogOutage } from '../providers/catalog/catalog-snapshot.service';
 import { DiscoverResponseDto } from '../discover/dto/discover-item.dto';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { IntegrationStatus, IntegrationType } from '@prisma/client';
@@ -196,7 +197,12 @@ export class PerformersService {
         favoriteIds.map(async (performerId) => {
           try {
             return await catalogAdapter.getPerformerById(performerId, config);
-          } catch {
+          } catch (error) {
+            // The catalog busy or down: an error the page can retry, not an
+            // empty list.
+            if (isCatalogOutage(error)) {
+              throw error;
+            }
             // Deleted/merged upstream since being favorited -- drop it
             // rather than fail the whole feed.
             return null;

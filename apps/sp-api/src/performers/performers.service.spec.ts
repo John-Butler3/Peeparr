@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { IntegrationStatus } from '@prisma/client';
 import { IntegrationsService } from '../integrations/integrations.service';
 import { LibrarySceneQueryService } from '../library/library-scene-query.service';
@@ -399,7 +399,7 @@ describe('PerformersService', () => {
       .fn()
       .mockImplementation((id: string) => {
         if (id === 'deleted-performer') {
-          return Promise.reject(new Error('not found'));
+          return Promise.reject(new NotFoundException('not found'));
         }
         return Promise.resolve({
           id,

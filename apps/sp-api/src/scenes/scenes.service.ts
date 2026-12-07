@@ -64,9 +64,9 @@ export class ScenesService {
   /** How long a filtered feed's read-ahead is reused while scrolling. */
   private static readonly FILTERED_FEED_TTL_MS = 10 * 60 * 1000;
   /** Provider pages fetched in parallel per read-ahead step. */
-  private static readonly FILTERED_FEED_PARALLEL_PAGES = 6;
+  private static readonly FILTERED_FEED_PARALLEL_PAGES = 3;
   /** Upper bound on provider pages fetched for one request. */
-  private static readonly FILTERED_FEED_MAX_PAGES_PER_REQUEST = 36;
+  private static readonly FILTERED_FEED_MAX_PAGES_PER_REQUEST = 12;
   private static readonly FILTERED_FEED_CACHE_LIMIT = 50;
   private static readonly DEFAULT_PAGE = 1;
   private static readonly DEFAULT_PER_PAGE = 24;
@@ -488,7 +488,12 @@ export class ScenesService {
               : {}),
           });
           return result.scenes;
-        } catch {
+        } catch (error) {
+          // The catalog busy or down: the page says so (with a retry)
+          // rather than showing an empty feed as if there were nothing.
+          if (isCatalogOutage(error)) {
+            throw error;
+          }
           // Deleted/merged upstream, or this performer has no scenes --
           // drop it rather than fail the whole feed.
           return [];

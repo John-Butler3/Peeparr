@@ -88,6 +88,28 @@ describe('TpdbAdapter', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("waits out a rate limit using the body's retry_after (Cloudflare 1015)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(429, { error_code: 1015, retry_after: 0 }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { data: [] }));
+
+    await adapter.testConnection(config);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails rather than hang when told to wait a long time', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(429, { retry_after: 600 }, { 'retry-after': '600' }),
+    );
+
+    await expect(adapter.testConnection(config)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('maps a scenes feed page into the shared StashdbTrendingScenesResult shape', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {

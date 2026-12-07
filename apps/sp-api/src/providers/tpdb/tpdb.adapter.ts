@@ -9,6 +9,7 @@ import { RuntimeHealthServiceKey } from '@prisma/client';
 import { RuntimeHealthService } from '../../runtime-health/runtime-health.service';
 import { fetchWithTimeout } from '../fetch-with-timeout';
 import { ProviderResponseCache } from '../provider-response-cache';
+import { RequestGate } from '../request-gate';
 import type { CatalogAdapter } from '../catalog/catalog-adapter.interface';
 import {
   StashdbAdapterBaseConfig,
@@ -55,6 +56,10 @@ export class TpdbAdapter implements CatalogAdapter {
   /** The most scenes asked for in one request (merging several sites' lists). */
   private static readonly MAX_PAGE_SIZE = 100;
   private static readonly MAX_RATE_LIMIT_RETRIES = 3;
+  /** Rate limited with no say for how long: held back this long. */
+  private static readonly DEFAULT_RATE_LIMIT_PAUSE_MS = 5_000;
+  /** Asked to wait longer than this: the request fails rather than hang. */
+  private static readonly MAX_RATE_LIMIT_PAUSE_MS = 30_000;
   // Amateur/creator-platform names a user can choose to hide (see
   // AppSettings.hideAmateurNetworkResults) for scenes not already in their
   // library. Matched case-insensitively against the scene's network name,
@@ -62,6 +67,11 @@ export class TpdbAdapter implements CatalogAdapter {
   // object on every site.
   private static readonly EXCLUDABLE_NETWORK_NAMES = ['manyvids', 'fansdb'];
   private readonly logger = new Logger(TpdbAdapter.name);
+  /**
+   * Requests to TPDB paced: a burst (a search's pages, a site's scenes, the
+   * popular lists) tripped its Cloudflare rate limit and came back empty.
+   */
+  private readonly gate = new RequestGate({ concurrency: 3, spacingMs: 120 });
   /** Fresh 5 minutes; then served at once and refreshed behind, up to a day. */
   private readonly responses = new ProviderResponseCache({
     freshMs: 5 * 60_000,
@@ -1180,13 +1190,12 @@ export class TpdbAdapter implements CatalogAdapter {
 
     let response: Response;
     try {
-      response = await fetchWithTimeout(
-        this.resolveGraphqlUrl(config.baseUrl),
-        {
+      response = await this.gate.run(() =>
+        fetchWithTimeout(this.resolveGraphqlUrl(config.baseUrl), {
           method: 'POST',
           headers,
           body: JSON.stringify({ query, variables }),
-        },
+        }),
       );
     } catch (error) {
       this.logger.error(
@@ -1276,7 +1285,7 @@ export class TpdbAdapter implements CatalogAdapter {
 
     let response: Response;
     try {
-      response = await fetchWithTimeout(url, { headers });
+      response = await this.gate.run(() => fetchWithTimeout(url, { headers }));
     } catch (error) {
       this.logger.error(
         `TPDB request failed for ${url}: ${this.errorMessage(error)}`,
@@ -1284,17 +1293,22 @@ export class TpdbAdapter implements CatalogAdapter {
       throw new BadGatewayException('Failed to reach TPDB provider endpoint.');
     }
 
+    // Rate limited (TPDB's Cloudflare answers 1015 with a 429): every TPDB
+    // request holds back for the pause together, then this one tries again.
     if (
       response.status === 429 &&
       attempt <= TpdbAdapter.MAX_RATE_LIMIT_RETRIES
     ) {
-      const parsedRetryAfter = Number(response.headers.get('retry-after'));
-      const retryAfterSeconds =
-        Number.isFinite(parsedRetryAfter) && parsedRetryAfter >= 0
-          ? parsedRetryAfter
-          : 1;
-      await this.delay(retryAfterSeconds * 1000);
-      return this.fetchJsonLive(url, config, attempt + 1);
+      const pauseMs = await this.rateLimitPauseMs(response);
+      if (pauseMs <= TpdbAdapter.MAX_RATE_LIMIT_PAUSE_MS) {
+        this.gate.pauseFor(pauseMs);
+        if (attempt === 1) {
+          this.logger.warn(
+            `TPDB rate limit reached: holding TPDB requests for ${Math.ceil(pauseMs / 1000)}s.`,
+          );
+        }
+        return this.fetchJsonLive(url, config, attempt + 1);
+      }
     }
 
     if (response.status === 401) {
@@ -1328,8 +1342,22 @@ export class TpdbAdapter implements CatalogAdapter {
     }
   }
 
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+  /** How long TPDB asks to be left alone: Retry-After, or its body's retry_after. */
+  private async rateLimitPauseMs(response: Response): Promise<number> {
+    const header = Number(response.headers.get('retry-after'));
+    if (Number.isFinite(header) && header >= 0) {
+      return header * 1000;
+    }
+    try {
+      const body = JSON.parse(await response.text()) as Record<string, unknown>;
+      const seconds = Number(body.retry_after ?? body.retryAfter);
+      if (Number.isFinite(seconds) && seconds >= 0) {
+        return seconds * 1000;
+      }
+    } catch {
+      // No usable body: the default below.
+    }
+    return TpdbAdapter.DEFAULT_RATE_LIMIT_PAUSE_MS;
   }
 
   private async trackRuntimeHealth<T>(

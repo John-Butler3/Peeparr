@@ -1,3 +1,4 @@
+import { isCatalogOutage } from '../providers/catalog/catalog-snapshot.service';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { StashdbSortDirection } from '../providers/stashdb/stashdb.adapter';
@@ -130,7 +131,14 @@ export class StudiosService {
     const studios = (
       await Promise.all(
         favoriteIds.map((studioId) =>
-          catalogAdapter.getStudioById(studioId, config).catch(() => null),
+          // A site gone upstream is left out; the catalog busy or down is an
+          // error the page can retry, not an empty list.
+          catalogAdapter.getStudioById(studioId, config).catch((error) => {
+            if (isCatalogOutage(error)) {
+              throw error;
+            }
+            return null;
+          }),
         ),
       )
     ).filter((studio): studio is NonNullable<typeof studio> => studio !== null);
