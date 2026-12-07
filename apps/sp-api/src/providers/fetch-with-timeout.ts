@@ -1,3 +1,5 @@
+import { noteUpstreamTiming } from '../logging/request-timing';
+
 const DEFAULT_PROVIDER_FETCH_TIMEOUT_MS = 30_000;
 
 export async function fetchWithTimeout(
@@ -17,6 +19,7 @@ export async function fetchWithTimeout(
     timeoutController.abort();
   }, timeoutMs);
 
+  const started = performance.now();
   try {
     return await fetch(input, {
       ...init,
@@ -25,6 +28,7 @@ export async function fetchWithTimeout(
   } finally {
     clearTimeout(timeout);
     composedSignal.cleanup();
+    noteUpstreamTiming(input, performance.now() - started);
   }
 }
 

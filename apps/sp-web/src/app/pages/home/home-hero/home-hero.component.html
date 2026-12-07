@@ -39,7 +39,13 @@
             [attr.aria-label]="slide.title"
           >
             @if (slide.cardImageUrl ?? slide.imageUrl; as image) {
-              <img [src]="image" alt="" decoding="async" />
+              <!-- The first one is what's seen first: ahead of the rest. -->
+              <img
+                [src]="image"
+                alt=""
+                decoding="async"
+                [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
+              />
             }
           </a>
         }
