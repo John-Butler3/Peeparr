@@ -182,6 +182,29 @@ describe('PurgeSettingsPageComponent', () => {
     expect(title(fixture)).toBe('Scene 2');
   });
 
+  it('a touch swipe right keeps, even as the thumbnail hands its capture to the card', () => {
+    getShuffledPage.mockReturnValue(of(feed([scene('1'), scene('2')])));
+    const fixture = render();
+    click(fixture, 'purge-start');
+    const card = fixture.nativeElement.querySelector('[data-testid="purge-card"]') as HTMLElement;
+    const thumb = card.querySelector('.thumb') as HTMLElement;
+    const pointer = (target: HTMLElement, type: string, x: number) =>
+      target.dispatchEvent(
+        new MouseEvent(type, { clientX: x, clientY: 100, button: 0, bubbles: true }),
+      );
+
+    pointer(card, 'pointerdown', 100);
+    pointer(card, 'pointermove', 120);
+    // On touch, the card taking the capture ends the thumbnail's, and that bubbles up.
+    pointer(thumb, 'lostpointercapture', 120);
+    pointer(card, 'pointermove', 100 + PurgeSettingsPageComponent.SWIPE_PX + 20);
+    pointer(card, 'pointerup', 100 + PurgeSettingsPageComponent.SWIPE_PX + 20);
+    settle(fixture);
+
+    expect(deleteNow).not.toHaveBeenCalled();
+    expect(title(fixture)).toBe('Scene 2');
+  });
+
   it('as the deck runs low, loads the page after the kept ones, from the same shuffle', () => {
     const perPage = PurgeSettingsPageComponent.PER_PAGE;
     const total = perPage + 3;

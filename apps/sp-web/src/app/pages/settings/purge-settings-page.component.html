@@ -93,7 +93,7 @@
             (pointermove)="onPointerMove($event)"
             (pointerup)="onPointerUp()"
             (pointercancel)="onPointerCancel()"
-            (lostpointercapture)="onPointerCancel()"
+            (lostpointercapture)="onLostCapture($event)"
           >
             <div class="thumb">
               @if (thumbnail(scene); as image) {
