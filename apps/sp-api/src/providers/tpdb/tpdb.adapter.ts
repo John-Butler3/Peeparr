@@ -4,9 +4,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { RuntimeHealthServiceKey } from '@prisma/client';
 import { RuntimeHealthService } from '../../runtime-health/runtime-health.service';
 import { fetchWithTimeout } from '../fetch-with-timeout';
+import { ProviderResponseCache } from '../provider-response-cache';
 import type { CatalogAdapter } from '../catalog/catalog-adapter.interface';
 import {
   StashdbAdapterBaseConfig,
@@ -60,6 +62,12 @@ export class TpdbAdapter implements CatalogAdapter {
   // object on every site.
   private static readonly EXCLUDABLE_NETWORK_NAMES = ['manyvids', 'fansdb'];
   private readonly logger = new Logger(TpdbAdapter.name);
+  /** Fresh 5 minutes; then served at once and refreshed behind, up to 6 hours. */
+  private readonly responses = new ProviderResponseCache({
+    freshMs: 5 * 60_000,
+    staleMs: 6 * 60 * 60_000,
+    maxBytes: 64 * 1024 * 1024,
+  });
 
   constructor(private readonly runtimeHealthService: RuntimeHealthService) {}
 
@@ -77,7 +85,7 @@ export class TpdbAdapter implements CatalogAdapter {
   ): Promise<void> {
     await this.trackRuntimeHealth(
       () =>
-        this.fetchJson(
+        this.fetchJsonLive(
           this.resolveUrl(config.baseUrl, 'scenes', { per_page: '1' }),
           config,
         ),
@@ -1241,11 +1249,26 @@ export class TpdbAdapter implements CatalogAdapter {
     return parsed.toString();
   }
 
-  private async fetchJson(
+  /**
+   * A TPDB answer, from the response cache when it has one (see
+   * ProviderResponseCache): the same lookup again is answered at once, and
+   * refreshed in the background once it's a few minutes old.
+   */
+  private fetchJson(
+    url: string,
+    config: StashdbAdapterBaseConfig,
+  ): Promise<unknown> {
+    const token = config.apiKey?.trim() ?? '';
+    const key = `${createHash('sha256').update(token).digest('base64url').slice(0, 16)} ${url}`;
+    return this.responses.get(key, () => this.fetchJsonLive(url, config));
+  }
+
+  /** Always asks TPDB (the connection test); the answer and its size. */
+  private async fetchJsonLive(
     url: string,
     config: StashdbAdapterBaseConfig,
     attempt = 1,
-  ): Promise<unknown> {
+  ): Promise<{ value: unknown; bytes: number }> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (config.apiKey?.trim()) {
       headers.Authorization = `Bearer ${config.apiKey.trim()}`;
@@ -1271,7 +1294,7 @@ export class TpdbAdapter implements CatalogAdapter {
           ? parsedRetryAfter
           : 1;
       await this.delay(retryAfterSeconds * 1000);
-      return this.fetchJson(url, config, attempt + 1);
+      return this.fetchJsonLive(url, config, attempt + 1);
     }
 
     if (response.status === 401) {
@@ -1293,7 +1316,8 @@ export class TpdbAdapter implements CatalogAdapter {
     }
 
     try {
-      return await response.json();
+      const body = await response.text();
+      return { value: JSON.parse(body) as unknown, bytes: body.length };
     } catch (error) {
       this.logger.error(
         `TPDB returned invalid JSON for ${url}: ${this.errorMessage(error)}`,

@@ -711,6 +711,30 @@ describe('TpdbAdapter', () => {
     ).toBe(true);
   });
 
+  it('answers the same lookup again from memory, per API key', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        jsonResponse(200, { data: { id: 'st-1', name: 'Site' } }),
+      ),
+    );
+
+    await adapter.getStudioById('st-1', config);
+    await adapter.getStudioById('st-1', config);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await adapter.getStudioById('st-1', { ...config, apiKey: 'other-token' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('always asks TPDB when testing the connection', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(jsonResponse(200, { data: [] })),
+    );
+    await adapter.testConnection(config);
+    await adapter.testConnection(config);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('favorites a performer via the TPDB GraphQL endpoint', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, { data: { favoritePerformer: true } }),

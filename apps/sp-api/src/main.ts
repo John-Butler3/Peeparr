@@ -8,6 +8,7 @@ import type { Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { applyHttpSecurity } from './security/http-security';
 import { resolveNestLogLevels } from './logging/log-levels';
+import { requestTiming } from './logging/request-timing';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -24,6 +25,9 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  // Slow API requests logged, with how long they took.
+  app.use(requestTiming);
 
   // Pages, code and API answers compressed (brotli or gzip). Not videos and
   // pictures: they're compressed already, and video is sent in ranges.
