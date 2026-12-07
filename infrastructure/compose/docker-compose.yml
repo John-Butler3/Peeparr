@@ -14,6 +14,7 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-768m}
 
   app:
     image: ghcr.io/john-butler3/peeparr:${PEEPARR_IMAGE_TAG:-latest}
@@ -30,6 +31,9 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    # Memory ceilings: past them only this container restarts, the host
+    # stays responsive. The app's own heap is capped below this (start-app).
+    mem_limit: ${PEEPARR_MEMORY_LIMIT:-1536m}
 
 volumes:
   sp_postgres_data:
