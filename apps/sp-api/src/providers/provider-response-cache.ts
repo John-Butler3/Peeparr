@@ -33,6 +33,19 @@ export interface CachedLoad {
 }
 
 export class ProviderResponseCache {
+  /** Every cache made, so they can all be emptied when memory runs short. */
+  private static readonly all = new Set<ProviderResponseCache>();
+
+  /** Empties every cache; returns roughly how much was freed. */
+  static clearAll(): number {
+    let freed = 0;
+    for (const cache of ProviderResponseCache.all) {
+      freed += cache.totalBytes;
+      cache.clear();
+    }
+    return freed;
+  }
+
   private readonly entries = new Map<string, Entry>();
   private readonly inFlight = new Map<string, Promise<unknown>>();
   private bytes = 0;
@@ -40,7 +53,9 @@ export class ProviderResponseCache {
   constructor(
     private readonly options: ProviderResponseCacheOptions,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    ProviderResponseCache.all.add(this);
+  }
 
   async get<T>(key: string, load: () => Promise<CachedLoad>): Promise<T> {
     const entry = this.entries.get(key);

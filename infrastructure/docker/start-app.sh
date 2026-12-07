@@ -65,5 +65,16 @@ while ! /app/node_modules/.bin/prisma migrate deploy --schema /app/prisma/schema
   sleep "$retry_delay_seconds"
 done
 
+# A ceiling on the app's memory, so a leak or a runaway request ends in a
+# clean restart rather than filling the machine (Node would otherwise allow
+# itself most of the host's memory). PEEPARR_MAX_HEAP_MB changes it; a
+# --max-old-space-size in NODE_OPTIONS wins.
+max_heap_mb="${PEEPARR_MAX_HEAP_MB:-1024}"
+heap_option=""
+case "${NODE_OPTIONS:-}" in
+  *max-old-space-size*) ;;
+  *) heap_option="--max-old-space-size=${max_heap_mb}" ;;
+esac
+
 echo "Starting Peeparr"
-exec node /app/apps/sp-api/dist/main.js
+exec node ${heap_option} /app/apps/sp-api/dist/main.js

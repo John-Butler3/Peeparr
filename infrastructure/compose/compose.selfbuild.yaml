@@ -25,6 +25,7 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-768m}
 
   app:
     image: ${PEEPARR_IMAGE:-peeparr:custom}
@@ -56,6 +57,9 @@ services:
     ports:
       - "${APP_PORT:-3000}:3000"
     restart: unless-stopped
+    # Memory ceilings: past them only this container restarts, the host
+    # stays responsive. The app's own heap is capped below this (start-app).
+    mem_limit: ${PEEPARR_MEMORY_LIMIT:-1536m}
 
 # Named after the compose project (default "peeparr"), e.g.
 # peeparr_postgres_data and peeparr_app_data.
