@@ -605,10 +605,10 @@ export class ScenesService {
       throw new BadRequestException('Scene stashId is required.');
     }
 
-    const catalogProvider =
-      await this.catalogProviderService.getConfiguredCatalogProvider();
-    const catalogAdapter =
-      await this.catalogProviderService.getConfiguredCatalogAdapter();
+    const [catalogProvider, catalogAdapter] = await Promise.all([
+      this.catalogProviderService.getConfiguredCatalogProvider(),
+      this.catalogProviderService.getConfiguredCatalogAdapter(),
+    ]);
 
     const scene = await catalogAdapter
       .getSceneById(sceneId, {
@@ -618,30 +618,34 @@ export class ScenesService {
       .catch((error: unknown) =>
         this.libraryFallbackForOutage(sceneId, catalogProvider.label, error),
       );
-    const status = await this.sceneStatusService.resolveForScene(scene.id);
-    const stash = await this.resolveStashAvailability(
-      scene.id,
-      catalogProvider.providerKey,
-    );
-    const whisparr = await this.resolveWhisparrAvailability(scene.id);
-    // A scene credit only carries a single imageUrl (no full images[] list
-    // to validate against, unlike getPerformerById) -- trusted as-is, same
-    // tradeoff as the performers feed.
-    const mainImageOverrides =
-      await this.performerImagePreferenceService.getMainImageUrls(
-        scene.performers.map((performer) => performer.id),
-      );
-    // Favorites are kept locally (TPDB never reports them on scene credits),
-    // so a credit counts as a favorite if either source says so.
-    const localFavoriteIds =
-      await this.performerFavoritesService.getFavoriteIds(
-        scene.performers.map((performer) => performer.id),
-      );
-    const studioFavoritedLocally = scene.studioId
-      ? (
-          await this.studioFavoritesService.getFavoriteIds([scene.studioId])
-        ).has(scene.studioId)
-      : false;
+    const performerIds = scene.performers.map((performer) => performer.id);
+    // Everything else about the scene at once, not one after another.
+    const [
+      status,
+      stash,
+      whisparr,
+      // A scene credit only carries a single imageUrl (no full images[] list
+      // to validate against, unlike getPerformerById) -- trusted as-is, same
+      // tradeoff as the performers feed.
+      mainImageOverrides,
+      // Favorites are kept locally (TPDB never reports them on scene
+      // credits), so a credit counts as a favorite if either source says so.
+      localFavoriteIds,
+      studioFavoritedLocally,
+      appSettings,
+    ] = await Promise.all([
+      this.sceneStatusService.resolveForScene(scene.id),
+      this.resolveStashAvailability(scene.id, catalogProvider.providerKey),
+      this.resolveWhisparrAvailability(scene.id),
+      this.performerImagePreferenceService.getMainImageUrls(performerIds),
+      this.performerFavoritesService.getFavoriteIds(performerIds),
+      scene.studioId
+        ? this.studioFavoritesService
+            .getFavoriteIds([scene.studioId])
+            .then((ids) => ids.has(scene.studioId!))
+        : Promise.resolve(false),
+      this.appSettingsService.get(),
+    ]);
 
     return {
       id: scene.id,
@@ -670,7 +674,7 @@ export class ScenesService {
       }),
       sourceUrls: scene.sourceUrls,
       markers: scene.markers ?? [],
-      streamEmbedUrl: (await this.appSettingsService.get()).streamFromPornhub
+      streamEmbedUrl: appSettings.streamFromPornhub
         ? pornhubEmbedUrl(scene.sourceUrls)
         : null,
       source: catalogProvider.integrationType,
