@@ -163,6 +163,16 @@ export class PurgeSettingsPageComponent implements OnDestroy {
     }
   }
 
+  // Only the card's own capture ending counts. On touch, the finger starts
+  // out captured by whatever is under it (the thumbnail); taking it over for
+  // a swipe ends that capture, and the event bubbles up from the thumbnail --
+  // which used to cancel every swipe the moment it began.
+  protected onLostCapture(event: PointerEvent): void {
+    if (event.target === event.currentTarget) {
+      this.onPointerCancel();
+    }
+  }
+
   protected onPointerCancel(): void {
     this.drag = null;
     this.dragging.set(false);
