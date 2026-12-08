@@ -36,8 +36,7 @@ describe('NowPlayingService', () => {
   });
 
   const artwork = () =>
-    (session.metadata as { artwork: Array<{ src: string; sizes: string; type?: string }> })
-      .artwork;
+    (session.metadata as { artwork: Array<{ src: string; sizes: string; type?: string }> }).artwork;
 
   const handlers = () =>
     new Map<string, unknown>(session.setActionHandler.mock.calls.map(([a, h]) => [a, h]));
@@ -151,6 +150,44 @@ describe('NowPlayingService', () => {
       globalThis.Image = OriginalImage;
       getContext.mockRestore();
       toDataURL.mockRestore();
+    }
+  });
+
+  it('asks another site for permission, and falls back to its address', () => {
+    const images: Array<{
+      src: string;
+      crossOrigin: string | null;
+      onload: (() => void) | null;
+      onerror: (() => void) | null;
+    }> = [];
+    const OriginalImage = globalThis.Image;
+    globalThis.Image = class {
+      naturalWidth = 1280;
+      naturalHeight = 720;
+      crossOrigin: string | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = '';
+      constructor() {
+        images.push(this);
+      }
+    } as unknown as typeof Image;
+    const cdn = 'https://cdn.example.net/scene/1/bg.jpg';
+    try {
+      const video = document.createElement('video');
+      service.show(video, { title: 'Catalog', imageUrl: cdn });
+      expect(images[0].crossOrigin).toBe('anonymous');
+      expect(images[0].src).toBe(cdn);
+
+      // That site refused: its own address rather than the logo.
+      images[0].onerror?.();
+      expect(artwork()).toEqual([{ src: cdn }]);
+
+      // Pictures from Peeparr itself go without the permission request.
+      service.show(video, { title: 'Local', imageUrl: '/api/media/stash/scenes/7/screenshot' });
+      expect(images[1].crossOrigin).toBeNull();
+    } finally {
+      globalThis.Image = OriginalImage;
     }
   });
 });

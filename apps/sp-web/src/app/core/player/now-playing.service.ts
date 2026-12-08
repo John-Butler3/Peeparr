@@ -24,6 +24,11 @@ type Handled = 'play' | 'pause' | 'seekto' | 'seekbackward' | 'seekforward';
  * URL: iOS left the Dynamic Island's picture empty when given the
  * thumbnail's own (signed-in, 16:9) address. Until it's ready -- or if it
  * can't be had -- the Peeparr logo stands in.
+ *
+ * Catalog thumbnails come from the provider's image server, another site:
+ * they're loaded asking for its permission (CORS), without which the
+ * picture can't be copied into the square and the logo stayed up. If that
+ * server won't allow it, its own public address is handed over instead.
  */
 @Injectable({ providedIn: 'root' })
 export class NowPlayingService {
@@ -40,8 +45,8 @@ export class NowPlayingService {
   private video: HTMLVideoElement | null = null;
   private info: NowPlayingInfo | null = null;
   private listeners: AbortController | null = null;
-  /** Thumbnails made square, by their address. */
-  private readonly squares = new Map<string, string>();
+  /** Artwork made from thumbnails, by their address. */
+  private readonly squares = new Map<string, MediaImage>();
   private squaring: string | null = null;
 
   /** This video, started, is what's playing: put its details up and keep them there. */
@@ -139,8 +144,7 @@ export class NowPlayingService {
   private artwork(imageUrl: string | null): MediaImage[] {
     const square = imageUrl ? this.squares.get(imageUrl) : undefined;
     if (square) {
-      const px = NowPlayingService.ARTWORK_PX;
-      return [{ src: square, sizes: `${px}x${px}`, type: 'image/jpeg' }];
+      return [square];
     }
     if (imageUrl) {
       this.makeSquare(imageUrl);
@@ -162,27 +166,42 @@ export class NowPlayingService {
       return;
     }
     this.squaring = imageUrl;
-    const image = new Image();
-    image.onload = () => {
+    const src = this.absolute(imageUrl);
+    const elsewhere = !this.sameOrigin(src);
+    const done = (artwork: MediaImage | null) => {
       if (this.squaring === imageUrl) {
         this.squaring = null;
       }
-      const square = this.crop(image);
-      if (!square) {
+      if (!artwork) {
         return;
       }
       this.squares.clear();
-      this.squares.set(imageUrl, square);
+      this.squares.set(imageUrl, artwork);
       if (this.info?.imageUrl === imageUrl && this.video) {
         this.apply(this.video.paused ? 'paused' : 'playing');
       }
     };
-    image.onerror = () => {
-      if (this.squaring === imageUrl) {
-        this.squaring = null;
-      }
+    // Another site's public picture, when it can't be made square: as it is.
+    const asItIs = elsewhere ? { src } : null;
+    const image = new Image();
+    if (elsewhere) {
+      image.crossOrigin = 'anonymous';
+    }
+    image.onload = () => {
+      const square = this.crop(image);
+      const px = NowPlayingService.ARTWORK_PX;
+      done(square ? { src: square, sizes: `${px}x${px}`, type: 'image/jpeg' } : asItIs);
     };
-    image.src = this.absolute(imageUrl);
+    image.onerror = () => done(asItIs);
+    image.src = src;
+  }
+
+  private sameOrigin(url: string): boolean {
+    try {
+      return new URL(url).origin === location.origin;
+    } catch {
+      return true;
+    }
   }
 
   private crop(image: HTMLImageElement): string | null {
