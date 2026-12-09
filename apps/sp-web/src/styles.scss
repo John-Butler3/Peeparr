@@ -995,9 +995,9 @@ body {
 }
 
 // Under the status bar and camera island (home-screen app, where the page
-// runs up to the top of the phone): the page's own colour, fading out only
-// at its lower edge, so what scrolls up there melts away rather than
-// showing through behind the clock. Exactly the status bar's height --
+// runs up to the top of the phone): frosted glass -- the only blur at the
+// top; the bars below it are solid -- heavy enough that what scrolls up
+// there is only colour, never readable, behind the clock. Exactly the status bar's height --
 // anything placed below it (pinned bars, the top bar's buttons) stays
 // sharp -- and none where there's nothing to clear (a browser tab, a
 // desktop). Under the top bar (z-index 60), which covers it while showing.
@@ -1009,7 +1009,10 @@ body {
   z-index: 55;
   height: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  background: linear-gradient(to bottom, var(--app-bg) 75%, transparent);
+  // Frosted hard enough that nothing under it can be read; just colour.
+  background: color-mix(in srgb, var(--app-bg) 55%, transparent);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
   // Clear at the top of a page (nothing under it); there once it scrolls.
   opacity: 0;
   transition: opacity 0.2s ease;

@@ -754,9 +754,8 @@ app-scene-chapters {
   position: absolute;
   inset: 0 -24px;
   z-index: -1;
-  background: color-mix(in srgb, var(--app-bg) 98%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  // Solid: nothing reads through it (the only blur is behind the clock).
+  background: var(--app-bg);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--border-subtle) 70%, transparent);
   opacity: clamp(0, calc(var(--dock) * 2.5 - 1.5), 1);
 }
