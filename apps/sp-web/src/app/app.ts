@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { ConfirmDialog } from 'primeng/confirmdialog';
@@ -31,5 +31,15 @@ export class App {
       // itself when it's what loaded.
       dismissBootSplash();
     });
+  }
+
+  /**
+   * 'page-scrolled' on <html> once the page has moved: the glass at the top
+   * (status bar, top bar) only frosts when there's something under it, like
+   * iOS -- at the top of a page it stays clear.
+   */
+  @HostListener('window:scroll')
+  protected onScroll(): void {
+    document.documentElement.classList.toggle('page-scrolled', window.scrollY > 2);
   }
 }
