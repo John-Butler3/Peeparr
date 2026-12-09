@@ -994,31 +994,23 @@ body {
   border-color: var(--text-muted);
 }
 
-// Under the status bar and camera island: what scrolls up there is
-// blurred and darkened, fading out toward its lower edge, so the page melts into the
-// top of the phone and the (always white) clock stays readable. Exactly the
-// status bar's height -- anything placed below it (pinned tabs, the top
-// bar's buttons) stays sharp -- and none where there's nothing to clear
-// (a browser tab, a desktop). Global: the
-// app has one (app.html), and full-screen views laid over everything --
-// the photo viewer -- carry their own.
-//
-// Under the top bar (z-index 60), not over it: the bar is glass of its own
-// and covers this when it's showing; over it, this blurred the logo and
-// buttons. When the bar slides away on scroll, this is what's left up top.
+// Under the status bar and camera island (home-screen app, where the page
+// runs up to the top of the phone): the page's own colour, fading out only
+// at its lower edge, so what scrolls up there melts away rather than
+// showing through behind the clock. Exactly the status bar's height --
+// anything placed below it (pinned bars, the top bar's buttons) stays
+// sharp -- and none where there's nothing to clear (a browser tab, a
+// desktop). Under the top bar (z-index 60), which covers it while showing.
+// Global: the app has one (app.html); the photo viewer has a see-through
+// one of its own (the picture is meant to reach the top there).
 .status-glass {
   position: fixed;
   inset: 0 0 auto;
   z-index: 55;
   height: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 45%), transparent);
-  backdrop-filter: blur(8px) saturate(160%);
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
-  // Gone well before the bottom of the status bar: only the clock's row.
-  mask-image: linear-gradient(to bottom, #000 25%, transparent 70%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 70%);
-  // Clear at the top of a page; frosted once something scrolls under it.
+  background: linear-gradient(to bottom, var(--app-bg) 75%, transparent);
+  // Clear at the top of a page (nothing under it); there once it scrolls.
   opacity: 0;
   transition: opacity 0.2s ease;
 }
