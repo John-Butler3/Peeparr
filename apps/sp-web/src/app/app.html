@@ -1,4 +1,6 @@
 <div class="app-shell">
+  <!-- Frosted fade under the status bar and camera island (home-screen app). -->
+  <div class="status-glass" aria-hidden="true"></div>
   @if (isHomeRoute()) {
     <div class="global-controls">
       <app-theme-toggle class="global-theme-toggle" />
@@ -6,15 +8,6 @@
   }
   <router-outlet></router-outlet>
   <app-miniplayer />
-  <p-toast
-    key="global"
-    position="bottom-right"
-    styleClass="app-toast"
-    [baseZIndex]="1200"
-  />
-  <p-confirmdialog
-    key="app-destructive"
-    styleClass="app-confirm-dialog"
-    [baseZIndex]="1250"
-  />
+  <p-toast key="global" position="bottom-right" styleClass="app-toast" [baseZIndex]="1200" />
+  <p-confirmdialog key="app-destructive" styleClass="app-confirm-dialog" [baseZIndex]="1250" />
 </div>
