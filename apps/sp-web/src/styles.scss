@@ -1009,10 +1009,9 @@ body {
   z-index: 55;
   height: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  // Frosted hard enough that nothing under it can be read; just colour.
-  background: color-mix(in srgb, var(--app-bg) 55%, transparent);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  // Solid: a blur here smeared whatever scrolled under it, so thumbnails
+  // looked cut off with a soft edge below the clock.
+  background: var(--app-bg);
   // Clear at the top of a page (nothing under it); there once it scrolls.
   opacity: 0;
   transition: opacity 0.2s ease;
