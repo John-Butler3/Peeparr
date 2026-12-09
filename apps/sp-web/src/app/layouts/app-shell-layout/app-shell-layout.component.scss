@@ -44,6 +44,9 @@
   z-index: 60;
   height: var(--shell-masthead-h);
   padding: env(safe-area-inset-top, 0px) 16px 0;
+  // On a whole pixel: iPhones give the status bar a fractional height
+  // (e.g. 59.67), which put the logo and buttons between pixels, drawn soft.
+  padding-top: round(up, env(safe-area-inset-top, 0px), 1px);
   box-sizing: content-box;
   display: flex;
   align-items: center;
@@ -52,8 +55,9 @@
   // Its own layer, so the glass behind (::before) stays behind the logo
   // and buttons.
   isolation: isolate;
+  // No will-change: kept as a pre-drawn layer, WebKit drew its text soft.
+  // It still slides smoothly (a layer just for the slide).
   transition: transform var(--bars-duration) var(--bars-ease);
-  will-change: transform;
 }
 
 // The bar's background, on a layer of its own behind its contents: iOS
