@@ -1018,3 +1018,44 @@ body {
 html.page-scrolled .status-glass {
   opacity: 1;
 }
+
+// Phones turned sideways while a scene plays: the player fills the screen
+// (from the home screen, where there's no browser bar, that's full screen),
+// over the page and its bars; turned back upright, it's back in the page.
+// iOS only lets a page open its own full-screen player straight from a
+// tap, so turning the phone does it this way instead. (!important: the
+// watch page pins and shrinks the player with its own transforms.)
+@media (orientation: landscape) and (max-height: 500px) and (hover: none) {
+  .watch-media:has(.inline-player.is-playing) {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2000 !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: #000;
+  }
+
+  .watch-media:has(.inline-player.is-playing) .inline-player {
+    aspect-ratio: auto !important;
+    height: 100% !important;
+  }
+
+  .watch-media:has(.inline-player.is-playing) video {
+    object-fit: contain;
+  }
+
+  // Not over the film: the docked bar's tap-to-top cover.
+  .watch-media:has(.inline-player.is-playing) .watch-dock-hit {
+    display: none !important;
+  }
+
+  html:has(.watch-media .inline-player.is-playing) {
+    overflow: hidden;
+  }
+}
