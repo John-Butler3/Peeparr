@@ -263,7 +263,7 @@ p {
 .viewer-close {
   position: absolute;
   z-index: 1;
-  top: 1rem;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
   right: 1rem;
   width: 2.4rem;
   height: 2.4rem;

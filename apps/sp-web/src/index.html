@@ -15,14 +15,14 @@
 
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!--
-      "black-translucent" deliberately makes the status bar transparent so
-      page content renders behind/through it (Apple's own documented
-      behavior for that value) -- that's the actual cause of content
-      appearing to overlap or slide behind the top of the screen in
-      standalone web-app mode, app-wide, regardless of any per-page CSS.
-      "black" draws a solid opaque status bar instead.
+      "black-translucent": from the home screen the app runs up under the
+      status bar and the camera island, so the page carries on to the top
+      edge. Everything placed at the top keeps clear of it with
+      env(safe-area-inset-top), and the glass strip in app.html (.status-glass)
+      blurs and darkens what scrolls under the clock so it stays readable.
+      ("black" drew a solid bar there instead.)
     -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Peeparr" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <!-- What iOS shows the moment the home-screen app opens, before this
