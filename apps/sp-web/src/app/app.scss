@@ -9,23 +9,6 @@
   min-height: 100dvh;
 }
 
-// Under the status bar and camera island: what scrolls up there is
-// blurred and darkened, fading out just below, so the page melts into the
-// top of the phone and the (always white) clock stays readable. No height
-// where there's nothing to clear (a browser tab, a desktop).
-.status-glass {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 65;
-  height: calc(env(safe-area-inset-top, 0px) * 1.5);
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 55%), rgb(0 0 0 / 25%) 60%, transparent);
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
-}
-
 .global-controls {
   position: fixed;
   top: calc(0.7rem + env(safe-area-inset-top, 0px));
