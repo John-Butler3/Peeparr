@@ -49,12 +49,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  // Glass: the page shows through, blurred, as it scrolls underneath.
+  background: var(--app-bg);
+  transition:
+    transform var(--bars-duration) var(--bars-ease),
+    background-color 0.2s ease;
+  will-change: transform;
+}
+
+// Glass once the page has scrolled under it (see App.onScroll): the page
+// shows through, blurred. Solid at the top of a page, with nothing under it.
+:host-context(html.page-scrolled) .masthead {
   background: color-mix(in srgb, var(--app-bg) 72%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  transition: transform var(--bars-duration) var(--bars-ease);
-  will-change: transform;
 }
 
 .masthead.is-hidden {

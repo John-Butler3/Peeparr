@@ -263,6 +263,8 @@ p {
 // Over the picture, under the buttons (the overlay is its own layer).
 .viewer-status-glass {
   z-index: 1;
+  // The picture is always under it.
+  opacity: 1;
 }
 
 .viewer-close {

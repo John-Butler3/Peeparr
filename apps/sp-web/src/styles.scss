@@ -1017,4 +1017,11 @@ body {
   -webkit-backdrop-filter: blur(14px) saturate(170%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  // Clear at the top of a page; frosted once something scrolls under it.
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+html.page-scrolled .status-glass {
+  opacity: 1;
 }
