@@ -1012,11 +1012,12 @@ body {
   z-index: 55;
   height: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 55%), rgb(0 0 0 / 15%));
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 45%), transparent);
+  backdrop-filter: blur(8px) saturate(160%);
+  -webkit-backdrop-filter: blur(8px) saturate(160%);
+  // Gone well before the bottom of the status bar: only the clock's row.
+  mask-image: linear-gradient(to bottom, #000 25%, transparent 70%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 70%);
   // Clear at the top of a page; frosted once something scrolls under it.
   opacity: 0;
   transition: opacity 0.2s ease;
