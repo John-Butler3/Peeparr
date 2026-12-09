@@ -233,7 +233,90 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
     this.syncPreviewHold();
   }
 
+  /**
+   * A phone turned sideways while the scene plays: into the system's own
+   * full-screen player, as the full-screen button would. iOS may refuse
+   * that without a tap -- turning the phone isn't one -- so then the next
+   * tap on the video does it (the stylesheet fills the screen meanwhile).
+   * Upright again: out of it.
+   */
+  private readonly landscapeQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (hover: none)')
+      : null;
+  private readonly onLandscapeChange = (): void => {
+    if (this.landscapeQuery?.matches) {
+      this.toFullscreen();
+    } else {
+      this.disarmFullscreenTap();
+      this.fromFullscreen();
+    }
+  };
+  private fullscreenTap: (() => void) | null = null;
+  private readonly landscapeListening = this.listenForLandscape();
+
+  private listenForLandscape(): boolean {
+    this.landscapeQuery?.addEventListener('change', this.onLandscapeChange);
+    return this.landscapeQuery !== null;
+  }
+
+  private toFullscreen(): void {
+    const video = this.video;
+    if (!video || this.status() !== 'ready' || video.paused || fullscreenShowing(video)) {
+      return;
+    }
+    enterFullscreen(video);
+    // Refused (no tap): the next tap on the player does it.
+    setTimeout(() => {
+      if (this.landscapeQuery?.matches && this.video === video && !fullscreenShowing(video)) {
+        this.armFullscreenTap();
+      }
+    }, 400);
+  }
+
+  private armFullscreenTap(): void {
+    if (this.fullscreenTap) {
+      return;
+    }
+    const tap = (): void => {
+      this.disarmFullscreenTap();
+      const video = this.video;
+      if (video && this.landscapeQuery?.matches && !fullscreenShowing(video)) {
+        enterFullscreen(video);
+      }
+    };
+    this.fullscreenTap = () => {
+      this.host.removeEventListener('touchend', tap, true);
+      this.host.removeEventListener('click', tap, true);
+    };
+    this.host.addEventListener('touchend', tap, true);
+    this.host.addEventListener('click', tap, true);
+  }
+
+  private disarmFullscreenTap(): void {
+    this.fullscreenTap?.();
+    this.fullscreenTap = null;
+  }
+
+  private fromFullscreen(): void {
+    const video = this.video as FullscreenVideo | null;
+    if (!video) {
+      return;
+    }
+    try {
+      if (video.webkitDisplayingFullscreen) {
+        video.webkitExitFullscreen?.();
+      } else if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+    } catch {
+      // Already out.
+    }
+  }
+
   ngOnDestroy(): void {
+    this.landscapeQuery?.removeEventListener('change', this.onLandscapeChange);
+    this.disarmFullscreenTap();
     clearInterval(this.lookWatch);
     this.dimmer?.remove();
     window.removeEventListener('scroll', this.onDimmerScroll);
@@ -918,4 +1001,31 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
       });
     }
   }
+}
+
+type FullscreenVideo = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void;
+  webkitExitFullscreen?: () => void;
+  webkitDisplayingFullscreen?: boolean;
+};
+
+/** The system's full-screen player: iPhone's own, else the standard one. */
+function enterFullscreen(video: HTMLVideoElement): void {
+  const v = video as FullscreenVideo;
+  try {
+    if (typeof v.webkitEnterFullscreen === 'function') {
+      v.webkitEnterFullscreen();
+    } else if (typeof v.requestFullscreen === 'function') {
+      void v.requestFullscreen().catch(() => undefined);
+    }
+  } catch {
+    // Refused without a tap.
+  }
+}
+
+function fullscreenShowing(video: HTMLVideoElement): boolean {
+  return (
+    (video as FullscreenVideo).webkitDisplayingFullscreen === true ||
+    document.fullscreenElement === video
+  );
 }
