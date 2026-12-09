@@ -260,6 +260,11 @@ p {
   white-space: nowrap;
 }
 
+// Over the picture, under the buttons (the overlay is its own layer).
+.viewer-status-glass {
+  z-index: 1;
+}
+
 .viewer-close {
   position: absolute;
   z-index: 1;
