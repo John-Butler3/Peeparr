@@ -235,17 +235,19 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
 
   /**
    * A phone turned sideways while the scene plays: into the system's own
-   * full-screen player, as the full-screen button would. iOS may refuse
-   * that without a tap -- turning the phone isn't one -- so then the next
-   * tap on the video does it (the stylesheet fills the screen meanwhile).
-   * Upright again: out of it.
+   * full-screen player, as the full-screen button would. Done from the
+   * device's turn itself (screen.orientation's 'change'): the standard
+   * lets a page go full screen while handling the user turning the device,
+   * as well as on a tap -- it's how Pornhub's player does it. Where it's
+   * still refused (iOS may want a tap), the next tap on the video does it,
+   * the stylesheet filling the screen meanwhile. Upright again: out of it.
    */
   private readonly landscapeQuery =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (hover: none)')
       : null;
-  private readonly onLandscapeChange = (): void => {
-    if (this.landscapeQuery?.matches) {
+  private readonly onTurn = (): void => {
+    if (this.phoneSideways()) {
       this.toFullscreen();
     } else {
       this.disarmFullscreenTap();
@@ -253,11 +255,26 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
     }
   };
   private fullscreenTap: (() => void) | null = null;
-  private readonly landscapeListening = this.listenForLandscape();
+  private readonly turnSource: EventTarget | null = this.listenForTurns();
 
-  private listenForLandscape(): boolean {
-    this.landscapeQuery?.addEventListener('change', this.onLandscapeChange);
-    return this.landscapeQuery !== null;
+  /** The device's own turns where it reports them, else the page's shape. */
+  private listenForTurns(): EventTarget | null {
+    const source: EventTarget | null =
+      typeof screen !== 'undefined' && screen.orientation
+        ? screen.orientation
+        : this.landscapeQuery;
+    source?.addEventListener('change', this.onTurn);
+    return source;
+  }
+
+  /** A phone (a touch screen, small), held sideways. */
+  private phoneSideways(): boolean {
+    const type = typeof screen !== 'undefined' ? screen.orientation?.type : undefined;
+    if (!type) {
+      return this.landscapeQuery?.matches ?? false;
+    }
+    const touch = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
+    return type.startsWith('landscape') && touch && Math.min(screen.width, screen.height) <= 600;
   }
 
   private toFullscreen(): void {
@@ -268,7 +285,7 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
     enterFullscreen(video);
     // Refused (no tap): the next tap on the player does it.
     setTimeout(() => {
-      if (this.landscapeQuery?.matches && this.video === video && !fullscreenShowing(video)) {
+      if (this.phoneSideways() && this.video === video && !fullscreenShowing(video)) {
         this.armFullscreenTap();
       }
     }, 400);
@@ -281,7 +298,7 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
     const tap = (): void => {
       this.disarmFullscreenTap();
       const video = this.video;
-      if (video && this.landscapeQuery?.matches && !fullscreenShowing(video)) {
+      if (video && this.phoneSideways() && !fullscreenShowing(video)) {
         enterFullscreen(video);
       }
     };
@@ -315,7 +332,7 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.landscapeQuery?.removeEventListener('change', this.onLandscapeChange);
+    this.turnSource?.removeEventListener('change', this.onTurn);
     this.disarmFullscreenTap();
     clearInterval(this.lookWatch);
     this.dimmer?.remove();
@@ -1009,17 +1026,28 @@ type FullscreenVideo = HTMLVideoElement & {
   webkitDisplayingFullscreen?: boolean;
 };
 
-/** The system's full-screen player: iPhone's own, else the standard one. */
+/**
+ * The system's full-screen player: the standard request first (as
+ * Pornhub's player does), then the iPhone's own video-only one if that's
+ * missing or refused.
+ */
 function enterFullscreen(video: HTMLVideoElement): void {
   const v = video as FullscreenVideo;
-  try {
-    if (typeof v.webkitEnterFullscreen === 'function') {
-      v.webkitEnterFullscreen();
-    } else if (typeof v.requestFullscreen === 'function') {
-      void v.requestFullscreen().catch(() => undefined);
+  const iphoneWay = (): void => {
+    try {
+      v.webkitEnterFullscreen?.();
+    } catch {
+      // Refused without a tap.
     }
+  };
+  if (typeof v.requestFullscreen !== 'function') {
+    iphoneWay();
+    return;
+  }
+  try {
+    void v.requestFullscreen().catch(iphoneWay);
   } catch {
-    // Refused without a tap.
+    iphoneWay();
   }
 }
 
