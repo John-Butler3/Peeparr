@@ -1,5 +1,52 @@
 # Changelog
 
+## [1.11.0](https://github.com/John-Butler3/Peeparr/compare/v1.10.0...v1.11.0) (2026-12-09)
+
+
+### Features
+
+* **api:** sign in with a passkey (Face ID / Touch ID) ([b3784fd](https://github.com/John-Butler3/Peeparr/commit/b3784fd6179886d4a6564ac76f677b49964a82ce))
+* Face ID comes up by itself on the login page ([3865e28](https://github.com/John-Butler3/Peeparr/commit/3865e283d7d2b22a407891e305815bb1db07c2d4))
+* Home banner shows ten scenes instead of five ([a069c50](https://github.com/John-Butler3/Peeparr/commit/a069c50b0f4d47303dae545158585016c0111090))
+* Library pages keep working while TPDB is down -- catalog records stored ([ea914c4](https://github.com/John-Butler3/Peeparr/commit/ea914c40fda6149ce2b6c35b89b04e6363ebf203))
+* Lock when closed -- Face ID or the password every time Peeparr is opened ([3640903](https://github.com/John-Butler3/Peeparr/commit/36409038cd223d7e29f4bdaf485fc978c2a7b5f6))
+* **web:** a local scene's Up next leads with its performers' other scenes, and keeps its Stash chapters ([fe1372d](https://github.com/John-Butler3/Peeparr/commit/fe1372dea9d6163c2dc5fee309491331f6028cee))
+* **web:** Home banner is a carousel on wide screens ([19e8206](https://github.com/John-Butler3/Peeparr/commit/19e8206fc4b1bfac500366dfad98cd6a45f56ae1))
+* **web:** Home-screen app runs up under the camera island, behind glass ([c13b933](https://github.com/John-Butler3/Peeparr/commit/c13b933458b32294df22ceae4ab319ea4aa64c87))
+* **web:** Photo viewer runs full screen, with glass under the island ([e27398c](https://github.com/John-Butler3/Peeparr/commit/e27398c907978b180f69b460ebbc3086d97780cf))
+* **web:** Sign in with Face ID, and passkeys in Settings &gt; Account ([01f5af2](https://github.com/John-Butler3/Peeparr/commit/01f5af26ec53275169a520b51467cb147731fc03))
+* **web:** Turning a phone sideways plays the scene full screen ([0f11411](https://github.com/John-Butler3/Peeparr/commit/0f1141176fb4930f7925f32111fc8100303e4d4b))
+* **web:** Turning the phone sideways opens the system's full-screen player ([fa7fc70](https://github.com/John-Butler3/Peeparr/commit/fa7fc70e2cc74717b5faadcefd1644ad3e6c7f0b))
+
+
+### Bug Fixes
+
+* A catalog provider that's down stays in use -- library links kept ([d7e5264](https://github.com/John-Butler3/Peeparr/commit/d7e5264fc8fa32bbe3b444d65a1d2b8532810a33))
+* A library scene opens from the library while the catalog is down ([160063f](https://github.com/John-Butler3/Peeparr/commit/160063fbf5852c094a79e34a035dc44998dcd550))
+* Favourite sites feed shows every favourite site on TPDB, not just one ([da0e944](https://github.com/John-Butler3/Peeparr/commit/da0e9444b36a343540a81efe72709d8182f622e6))
+* Home banner dots in a centred row under the title ([043abb8](https://github.com/John-Butler3/Peeparr/commit/043abb863f47667b1dd913667570141a3b482926))
+* Memory ceilings, so a leak restarts the app instead of locking the host ([744b589](https://github.com/John-Butler3/Peeparr/commit/744b589ab1dbebc8a3518a38457414435e846c29))
+* Now Playing artwork -- the thumbnail cropped square, the logo meanwhile ([1b4eb14](https://github.com/John-Butler3/Peeparr/commit/1b4eb1439fc4b6bb4be01152be7ab2366263caae))
+* Now Playing shows catalog scene thumbnails, not the logo ([99bf8bc](https://github.com/John-Butler3/Peeparr/commit/99bf8bc2a5758aad92c57abc8307af60da1754b1))
+* Search, site and performer pages stop coming back empty when TPDB rate-limits ([baeb5cf](https://github.com/John-Butler3/Peeparr/commit/baeb5cfa3bdb73d19fd7c08a8b7efd8e1946083b))
+* Swiping a card on the cull page works on touch screens ([e3e74d6](https://github.com/John-Butler3/Peeparr/commit/e3e74d6637e7cc67349affe4d6567d5d29067bf9))
+* **web:** Bars at the top are solid; blur only behind the clock ([7c13ac4](https://github.com/John-Butler3/Peeparr/commit/7c13ac4371521623c8320ec5d069c973e1974556))
+* **web:** Full screen on turning the phone, done the way Pornhub's player does ([c9d0549](https://github.com/John-Butler3/Peeparr/commit/c9d05490f05e7455b5ad04d263a59ea491859f21))
+* **web:** Home carousel slides flat, side scenes stay inside the banner ([f0d50b5](https://github.com/John-Butler3/Peeparr/commit/f0d50b5a6150c1e2df111f65ef7dcd392d31405e))
+* **web:** Nothing shows through behind the clock ([d67dacb](https://github.com/John-Butler3/Peeparr/commit/d67dacb2d8961545bc7571923c996091be0544ec))
+* **web:** Solid strip behind the clock, no blur ([8c4584a](https://github.com/John-Butler3/Peeparr/commit/8c4584ae3fbce585ef2f3ecdba22cb13e359b45b))
+* **web:** Status-bar glass is lighter and stops higher ([658a0fe](https://github.com/John-Butler3/Peeparr/commit/658a0fe5e21e33ed7df8d7a51827909ead550c4e))
+* **web:** Status-bar glass no longer blurs the top bar ([073f6a9](https://github.com/John-Butler3/Peeparr/commit/073f6a97a21df95c345e3f2f91906cfbc94dd9cb))
+* **web:** Top bar on a whole pixel, so its logo and buttons are sharp ([77aabb7](https://github.com/John-Butler3/Peeparr/commit/77aabb7d12313c9c0487a30350ff783560c4e71e))
+* **web:** Top bar's logo and buttons stay sharp under its glass ([f4f0520](https://github.com/John-Butler3/Peeparr/commit/f4f0520949723884b3fc000d82e44be332109907))
+* **web:** Top glass only frosts once the page scrolls under it ([26cd04c](https://github.com/John-Butler3/Peeparr/commit/26cd04c6ab03b3318f282d7a800adbb01e5d4fd9))
+
+
+### Performance Improvements
+
+* Scene page lookups in parallel; Upcoming answers at once ([332e58b](https://github.com/John-Butler3/Peeparr/commit/332e58b61b78a799fe527fbcd0961381c6c0c80c))
+* TPDB answers cached in memory, slow requests logged ([447e64f](https://github.com/John-Butler3/Peeparr/commit/447e64f4f2174f0d9cab85a78765fa54ac77af49))
+
 ## [1.10.0](https://github.com/John-Butler3/Peeparr/compare/v1.9.0...v1.10.0) (2026-11-15)
 
 
