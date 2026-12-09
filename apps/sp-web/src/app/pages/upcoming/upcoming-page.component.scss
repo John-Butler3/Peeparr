@@ -135,9 +135,8 @@
   z-index: 10;
   margin: 12px -24px 0;
   padding: 8px 24px 10px;
-  background: color-mix(in srgb, var(--app-bg, #0f0f0f) 92%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  // Solid: nothing reads through it (the only blur is behind the clock).
+  background: var(--app-bg, #0f0f0f);
   transition: top var(--bars-duration, var(--motion-slow))
     var(--bars-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }

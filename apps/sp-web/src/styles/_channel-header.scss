@@ -125,9 +125,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: color-mix(in srgb, var(--app-bg) 98%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  // Solid: nothing reads through it (the only blur is behind the clock).
+  background: var(--app-bg);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--border-subtle) 70%, transparent);
   opacity: min(1, calc(var(--c) * 3));
   pointer-events: none;
