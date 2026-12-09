@@ -52,24 +52,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  // Its own layer, so the glass behind (::before) stays behind the logo
-  // and buttons.
-  isolation: isolate;
+  // Its colour on the bar itself (not a layer behind it): iOS's own soft
+  // blur under the status bar takes its colour from a fixed bar at the top
+  // whose background it can read, and draws a clean edge then; without
+  // one it blurs on down over the bar, logo and all.
+  background-color: var(--app-bg);
   // No will-change: kept as a pre-drawn layer, WebKit drew its text soft.
   // It still slides smoothly (a layer just for the slide).
   transition: transform var(--bars-duration) var(--bars-ease);
-}
-
-// The bar's background, on a layer of its own behind its contents (kept
-// out of the bar itself, which slides). Solid: the only blur at the top is
-// behind the clock and camera (.status-glass).
-.masthead::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--app-bg);
-  pointer-events: none;
 }
 
 .masthead.is-hidden {

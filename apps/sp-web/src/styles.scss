@@ -1007,18 +1007,18 @@ body {
   position: fixed;
   inset: 0 0 auto;
   z-index: 55;
+  // Only once the top bar has slid away (it covers this area otherwise).
+  display: none;
   height: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  // Solid: a blur here smeared whatever scrolled under it, so thumbnails
-  // looked cut off with a soft edge below the clock.
-  background: var(--app-bg);
-  // Clear at the top of a page (nothing under it); there once it scrolls.
-  opacity: 0;
-  transition: opacity 0.2s ease;
+  // Liquid glass, behind the clock and camera only.
+  background: color-mix(in srgb, var(--app-bg) 35%, transparent);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
 }
 
-html.page-scrolled .status-glass {
-  opacity: 1;
+html:has(.masthead.is-hidden) .status-glass {
+  display: block;
 }
 
 // Phones turned sideways while a scene plays: the player fills the screen
