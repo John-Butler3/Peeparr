@@ -277,6 +277,117 @@
   outline-offset: 2px;
 }
 
+// Wide screens: a carousel. The current scene in the middle; the ones
+// before and after it either side, smaller, turned away and blurred, and
+// turned into place as the banner moves on (or when clicked). The stage is
+// the middle frame -- the preview, caption, dots and progress sit on it --
+// and the slides are stacked on it, each placed by where it is from the
+// current one (HomeHeroComponent.offset) rather than slid along a strip.
+@media (min-width: 1000px) {
+  .home-hero {
+    max-width: 1320px;
+  }
+
+  .hero-stage {
+    width: 72%;
+    margin: 0 auto;
+    overflow: visible;
+    background: transparent;
+    perspective: 1600px;
+  }
+
+  // The glow follows the middle frame.
+  .hero-ambient img,
+  .hero-ambient-video {
+    inset: var(--spread-top) calc(var(--spread-x) + 14%) var(--spread-bottom);
+    width: calc(72% - var(--spread-x) * 2);
+  }
+
+  .hero-track {
+    position: relative;
+    display: block;
+    // The strip isn't used here: each slide places itself.
+    transform: none !important;
+    transform-style: preserve-3d;
+  }
+
+  .hero-slide {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: #000;
+    transition:
+      transform 700ms cubic-bezier(0.65, 0, 0.35, 1),
+      filter 700ms cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 700ms cubic-bezier(0.65, 0, 0.35, 1);
+    // Out of sight unless it's the current one or next to it.
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hero-slide.is-current {
+    z-index: 2;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .hero-slide.is-prev,
+  .hero-slide.is-next {
+    z-index: 1;
+    opacity: 1;
+    pointer-events: auto;
+    cursor: pointer;
+    filter: blur(3px) brightness(0.55) saturate(0.85);
+  }
+
+  .hero-slide.is-prev {
+    transform: translateX(-28%) scale(0.8) rotateY(22deg);
+  }
+
+  .hero-slide.is-next {
+    transform: translateX(28%) scale(0.8) rotateY(-22deg);
+  }
+
+  .hero-slide.is-prev:hover,
+  .hero-slide.is-next:hover {
+    filter: blur(1.5px) brightness(0.75);
+  }
+
+  // Waiting behind, ready to come round from that side.
+  .hero-slide.is-away-left {
+    transform: translateX(-40%) scale(0.6) rotateY(30deg);
+  }
+
+  .hero-slide.is-away-right {
+    transform: translateX(40%) scale(0.6) rotateY(-30deg);
+  }
+
+  // On top of the middle frame, its corners rounded with it.
+  .hero-video,
+  .hero-shade {
+    z-index: 3;
+    border-radius: 16px;
+  }
+
+  .hero-shade {
+    z-index: 4;
+  }
+
+  .hero-tag,
+  .hero-caption,
+  .hero-dots,
+  .hero-mute {
+    z-index: 5;
+  }
+
+  .hero-progress {
+    z-index: 6;
+    left: 16px;
+    right: 16px;
+  }
+}
+
 @media (max-width: 720px) {
   .home-hero {
     margin: 0 -16px 12px;
@@ -318,7 +429,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-track {
+  .hero-track,
+  .hero-slide {
     transition: none;
   }
 }

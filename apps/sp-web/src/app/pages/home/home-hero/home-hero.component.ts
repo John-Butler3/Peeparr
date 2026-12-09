@@ -155,6 +155,28 @@ export class HomeHeroComponent implements OnChanges, OnDestroy {
     this.dropVideo();
   }
 
+  /**
+   * Where a slide sits from the current one, going round: -1 the one before,
+   * 1 the next. Wide screens show those two either side of the current
+   * scene, turned away and blurred (the stylesheet), and turn them in.
+   */
+  protected offset(i: number): number {
+    const count = this.slides().length;
+    let d = (((i - this.index()) % count) + count) % count;
+    if (d > count / 2) {
+      d -= count;
+    }
+    return d;
+  }
+
+  /** A scene beside the current one (wide screens): turned into place, not opened (it has no link). */
+  protected onSlideClick(event: MouseEvent, i: number): void {
+    if (i !== this.index()) {
+      event.preventDefault();
+      this.goTo(i);
+    }
+  }
+
   // Chosen (dots, swipes): straight there; the preview fades as it slides.
   protected goTo(index: number): void {
     if (index === this.index()) {
