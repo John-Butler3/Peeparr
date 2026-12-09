@@ -995,20 +995,26 @@ body {
 }
 
 // Under the status bar and camera island: what scrolls up there is
-// blurred and darkened, fading out just below, so the page melts into the
-// top of the phone and the (always white) clock stays readable. No height
-// where there's nothing to clear (a browser tab, a desktop). Global: the
+// blurred and darkened, fading out toward its lower edge, so the page melts into the
+// top of the phone and the (always white) clock stays readable. Exactly the
+// status bar's height -- anything placed below it (pinned tabs, the top
+// bar's buttons) stays sharp -- and none where there's nothing to clear
+// (a browser tab, a desktop). Global: the
 // app has one (app.html), and full-screen views laid over everything --
 // the photo viewer -- carry their own.
+//
+// Under the top bar (z-index 60), not over it: the bar is glass of its own
+// and covers this when it's showing; over it, this blurred the logo and
+// buttons. When the bar slides away on scroll, this is what's left up top.
 .status-glass {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 65;
-  height: calc(env(safe-area-inset-top, 0px) * 1.5);
+  z-index: 55;
+  height: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 55%), rgb(0 0 0 / 25%) 60%, transparent);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 55%), rgb(0 0 0 / 15%));
   backdrop-filter: blur(14px) saturate(170%);
   -webkit-backdrop-filter: blur(14px) saturate(170%);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
