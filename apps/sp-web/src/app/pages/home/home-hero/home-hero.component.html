@@ -33,7 +33,13 @@
         @for (slide of slides(); track slide.id; let i = $index) {
           <a
             class="hero-slide"
-            [routerLink]="link(slide)"
+            [class.is-current]="offset(i) === 0"
+            [class.is-prev]="offset(i) === -1"
+            [class.is-next]="offset(i) === 1"
+            [class.is-away-left]="offset(i) < -1"
+            [class.is-away-right]="offset(i) > 1"
+            [routerLink]="i === index() ? link(slide) : null"
+            (click)="onSlideClick($event, i)"
             [attr.aria-hidden]="i !== index()"
             [attr.tabindex]="i === index() ? null : -1"
             [attr.aria-label]="slide.title"
