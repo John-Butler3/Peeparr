@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/John-Butler3/Peeparr/compare/v1.11.0...v1.11.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **web:** Glass behind the clock only once the top bar has gone ([6af7117](https://github.com/John-Butler3/Peeparr/commit/6af7117d03fbc6ffa7e77079d389009b08917b2e))
+
 ## [1.11.0](https://github.com/John-Butler3/Peeparr/compare/v1.10.0...v1.11.0) (2026-12-09)
 
 
