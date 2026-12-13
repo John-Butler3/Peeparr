@@ -1,7 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AcquisitionLifecycleFilter, AcquisitionScenesResponse } from './acquisition.types';
+import {
+  AcquisitionLifecycleFilter,
+  AcquisitionQueueResponse,
+  AcquisitionScenesResponse,
+} from './acquisition.types';
 
 @Injectable({
   providedIn: 'root',
@@ -25,6 +29,11 @@ export class AcquisitionService {
     });
   }
 
+  /** Whisparr's download queue, live. */
+  getQueue(): Observable<AcquisitionQueueResponse> {
+    return this.http.get<AcquisitionQueueResponse>('/api/acquisition/queue');
+  }
+
   removeSceneRequest(
     stashId: string,
     options?: { deleteFiles?: boolean; addImportExclusion?: boolean },
@@ -34,10 +43,7 @@ export class AcquisitionService {
       params = params.set('deleteFiles', String(options.deleteFiles));
     }
     if (options?.addImportExclusion !== undefined) {
-      params = params.set(
-        'addImportExclusion',
-        String(options.addImportExclusion),
-      );
+      params = params.set('addImportExclusion', String(options.addImportExclusion));
     }
 
     return this.http.delete<{

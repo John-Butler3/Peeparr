@@ -22,6 +22,7 @@ import {
 } from '../../core/api/acquisition.types';
 import { RuntimeHealthService } from '../../core/api/runtime-health.service';
 import { SetupStatusStore } from '../../core/api/setup-status.store';
+import { DownloadQueueComponent } from './download-queue/download-queue.component';
 import { SceneStatusBadgeComponent } from '../../shared/scene-status-badge/scene-status-badge.component';
 import {
   buildReadinessPageAlert,
@@ -56,7 +57,13 @@ interface AcquisitionPageAlert {
 
 @Component({
   selector: 'app-acquisition-page',
-  imports: [RouterLink, Message, ProgressSpinner, SceneStatusBadgeComponent],
+  imports: [
+    RouterLink,
+    Message,
+    ProgressSpinner,
+    SceneStatusBadgeComponent,
+    DownloadQueueComponent,
+  ],
   templateUrl: './acquisition-page.component.html',
   styleUrl: './acquisition-page.component.scss',
 })
@@ -267,9 +274,7 @@ export class AcquisitionPageComponent implements OnInit, AfterViewInit, OnDestro
       )
       .subscribe({
         next: () => {
-          this.items.update((current) =>
-            current.filter((scene) => scene.id !== item.id),
-          );
+          this.items.update((current) => current.filter((scene) => scene.id !== item.id));
           this.total.update((count) => Math.max(0, count - 1));
         },
         error: () => {
@@ -279,7 +284,6 @@ export class AcquisitionPageComponent implements OnInit, AfterViewInit, OnDestro
         },
       });
   }
-
 
   protected selectLifecycle(next: AcquisitionLifecycleFilter): void {
     if (this.selectedLifecycle() === next) {

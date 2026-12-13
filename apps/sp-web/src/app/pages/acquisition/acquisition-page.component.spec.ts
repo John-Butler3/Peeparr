@@ -216,6 +216,7 @@ describe('AcquisitionPageComponent', () => {
       getScenesFeed: vi.fn((page: number, perPage: number, lifecycle = 'ANY') =>
         of(responses[lifecycle as AcquisitionLifecycleFilter] ?? responses.ANY),
       ),
+      getQueue: vi.fn(() => of({ available: false, items: [] })),
     };
     const runtimeHealthState = signal(options?.runtimeHealth ?? HEALTHY_RUNTIME_HEALTH);
     const runtimeHealthService = {

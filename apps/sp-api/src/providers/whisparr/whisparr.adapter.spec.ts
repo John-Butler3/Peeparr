@@ -317,6 +317,66 @@ describe('WhisparrAdapter', () => {
     });
   });
 
+  describe('getQueueDetails', () => {
+    it('reads sizes, times and messages for each download', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            page: 1,
+            pageSize: 50,
+            totalRecords: 1,
+            records: [
+              {
+                id: 7,
+                movieId: 100,
+                title: 'Release.Name',
+                status: 'downloading',
+                trackedDownloadState: 'downloading',
+                trackedDownloadStatus: 'warning',
+                statusMessages: [
+                  { title: 'Release.Name', messages: ['Slow', 'Slow'] },
+                ],
+                size: 2000,
+                sizeleft: 500,
+                timeleft: '01:02:03',
+                estimatedCompletionTime: '2026-03-10T01:02:03Z',
+                added: '2026-03-10T00:00:00Z',
+                downloadClient: 'qBittorrent',
+                protocol: 'torrent',
+                indexer: 'Indexer',
+                quality: { quality: { name: 'WEBDL-1080p' } },
+              },
+            ],
+          }),
+      } as Response);
+
+      await expect(
+        adapter.getQueueDetails({ baseUrl: 'http://whisparr.local' }),
+      ).resolves.toEqual([
+        {
+          queueId: 7,
+          movieId: 100,
+          title: 'Release.Name',
+          status: 'downloading',
+          trackedDownloadState: 'downloading',
+          trackedDownloadStatus: 'warning',
+          errorMessage: null,
+          messages: ['Slow'],
+          size: 2000,
+          sizeLeft: 500,
+          timeLeft: '01:02:03',
+          estimatedCompletionTime: '2026-03-10T01:02:03Z',
+          added: '2026-03-10T00:00:00Z',
+          downloadClient: 'qBittorrent',
+          protocol: 'torrent',
+          indexer: 'Indexer',
+          quality: 'WEBDL-1080p',
+        },
+      ]);
+    });
+  });
+
   describe('getQueueSnapshot', () => {
     it('normalizes queue payload with records wrapper and filters malformed entries', async () => {
       fetchMock.mockResolvedValue({
@@ -493,11 +553,7 @@ describe('WhisparrAdapter', () => {
     it('normalizes quality profiles', async () => {
       fetchMock.mockResolvedValue({
         ok: true,
-        json: () =>
-          Promise.resolve([
-            { id: 10, name: 'Default' },
-            { id: 11 },
-          ]),
+        json: () => Promise.resolve([{ id: 10, name: 'Default' }, { id: 11 }]),
       } as Response);
 
       await expect(
