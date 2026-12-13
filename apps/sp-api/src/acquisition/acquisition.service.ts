@@ -19,7 +19,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { CatalogProviderKey } from '../providers/catalog/catalog-provider.util';
 import { withStashImageSize } from '../providers/stashdb/stashdb-image-url.util';
-import { WhisparrAdapter } from '../providers/whisparr/whisparr.adapter';
+import {
+  WhisparrAdapter,
+  WhisparrQueueDetailItem,
+} from '../providers/whisparr/whisparr.adapter';
 import {
   AcquisitionCountsByLifecycleDto,
   AcquisitionQueueDto,
@@ -140,7 +143,7 @@ export class AcquisitionService {
       return { available: false, items: [] };
     }
 
-    let entries;
+    let entries: WhisparrQueueDetailItem[];
     try {
       entries = await this.whisparrAdapter.getQueueDetails(config);
     } catch (error) {
