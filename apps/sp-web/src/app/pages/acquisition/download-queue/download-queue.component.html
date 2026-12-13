@@ -1,47 +1,57 @@
 @if (available()) {
-  <section class="download-queue app-section-panel" data-testid="download-queue">
-    <div class="queue-head">
-      <div>
+  <section class="queue-shell app-section-panel" data-testid="download-queue">
+    <div class="app-section-head">
+      <div class="app-section-head__copy">
+        <p class="eyebrow app-page-eyebrow">
+          <span class="live-dot" aria-hidden="true"></span>Live from Whisparr
+        </p>
         <h2>Download queue</h2>
-        <p class="queue-summary">
+        <p class="app-section-copy">
           @if (items().length > 0) {
-            {{ summary() }} in Whisparr
+            {{ summary() }}, updated every few seconds.
           } @else {
-            Nothing downloading right now
+            Nothing is downloading right now.
           }
         </p>
       </div>
-      <span class="queue-live" title="Updates every few seconds">
-        <span class="queue-live-dot" aria-hidden="true"></span>Live
-      </span>
     </div>
 
     @if (items().length > 0) {
       <ol class="queue-list">
         @for (item of items(); track trackId(item, $index)) {
-          <li class="queue-item" [attr.data-tone]="tone(item)" data-testid="download-queue-item">
+          <li class="queue-card" [attr.data-tone]="tone(item)" data-testid="download-queue-item">
             @if (item.sceneId) {
               <a
-                class="queue-art"
+                class="card-art-link"
                 [routerLink]="['/scene', item.sceneId]"
                 [queryParams]="returnTo ? { returnTo } : null"
-                [attr.aria-label]="'Open ' + item.title"
+                [attr.aria-label]="'Open scene details for ' + item.title"
               >
                 @if (item.imageUrl) {
-                  <img [src]="item.imageUrl" alt="" loading="lazy" />
+                  <img class="card-art" [src]="item.imageUrl" [alt]="item.title" loading="lazy" />
+                } @else {
+                  <div class="card-art placeholder" aria-hidden="true"></div>
                 }
               </a>
             } @else {
-              <div class="queue-art" aria-hidden="true">
-                @if (item.imageUrl) {
-                  <img [src]="item.imageUrl" alt="" loading="lazy" />
-                }
+              <div class="card-art-link" aria-hidden="true">
+                <div class="card-art placeholder"></div>
               </div>
             }
 
-            <div class="queue-body">
-              <div class="queue-title-row">
-                <h3 class="queue-title">
+            <div class="card-body">
+              <div class="card-status-row">
+                <span class="status-pill">{{ statusLabel(item) }}</span>
+                @if (item.studio) {
+                  <span class="pill">{{ item.studio }}</span>
+                }
+                @if (item.quality) {
+                  <span class="pill">{{ item.quality }}</span>
+                }
+              </div>
+
+              <div class="card-copy">
+                <h3 class="card-title">
                   @if (item.sceneId) {
                     <a
                       [routerLink]="['/scene', item.sceneId]"
@@ -52,62 +62,64 @@
                     {{ item.title }}
                   }
                 </h3>
-                <span class="queue-status">{{ statusLabel(item) }}</span>
+                @if (item.releaseTitle && item.releaseTitle !== item.title) {
+                  <p class="release" [title]="item.releaseTitle">{{ item.releaseTitle }}</p>
+                }
               </div>
 
-              @if (item.studio || (item.releaseTitle && item.releaseTitle !== item.title)) {
-                <p class="queue-release">
-                  @if (item.studio) {
-                    <span>{{ item.studio }}</span>
+              <div class="progress">
+                <div
+                  class="progress-track"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="percentValue(item)"
+                  [attr.aria-label]="'Downloaded of ' + item.title"
+                >
+                  <div class="progress-fill" [style.width.%]="item.progress ?? 0"></div>
+                </div>
+                <p class="progress-numbers">
+                  @if (progressLabel(item); as percent) {
+                    <strong>{{ percent }}</strong>
                   }
-                  @if (item.releaseTitle && item.releaseTitle !== item.title) {
-                    <span class="queue-release-name" [title]="item.releaseTitle">{{
-                      item.releaseTitle
-                    }}</span>
+                  @if (sizeLabel(item); as size) {
+                    <span>{{ size }}</span>
+                  }
+                  @if (timeLeftLabel(item); as left) {
+                    <span>{{ left }}</span>
+                  }
+                  @if (finishLabel(item); as finish) {
+                    <span>{{ finish }}</span>
                   }
                 </p>
-              }
-
-              <div
-                class="queue-bar"
-                role="progressbar"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="percentValue(item)"
-                [attr.aria-label]="'Downloaded of ' + item.title"
-              >
-                <div class="queue-bar-fill" [style.width.%]="item.progress ?? 0"></div>
               </div>
-
-              <p class="queue-numbers">
-                @if (progressLabel(item); as percent) {
-                  <strong>{{ percent }}</strong>
-                }
-                @if (sizeLabel(item); as size) {
-                  <span>{{ size }}</span>
-                }
-                @if (timeLeftLabel(item); as left) {
-                  <span>{{ left }}</span>
-                }
-                @if (finishLabel(item); as finish) {
-                  <span>{{ finish }}</span>
-                }
-              </p>
-
-              @if (source(item) || item.whisparrViewUrl) {
-                <p class="queue-source">
-                  @if (source(item); as source) {
-                    <span>{{ source }}</span>
-                  }
-                  @if (item.whisparrViewUrl) {
-                    <a [href]="item.whisparrViewUrl" target="_blank" rel="noopener">Whisparr</a>
-                  }
-                </p>
-              }
 
               @if (detail(item); as detail) {
-                <p class="queue-detail">{{ detail }}</p>
+                <p class="detail-warning">{{ detail }}</p>
               }
+
+              <div class="card-actions app-action-row">
+                @if (item.sceneId) {
+                  <a
+                    class="primary-link small"
+                    [routerLink]="['/scene', item.sceneId]"
+                    [queryParams]="returnTo ? { returnTo } : null"
+                    >Scene details</a
+                  >
+                }
+                @if (item.whisparrViewUrl) {
+                  <a
+                    class="secondary-link small"
+                    [href]="item.whisparrViewUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >View in Whisparr</a
+                  >
+                }
+                @if (source(item); as source) {
+                  <span class="source">{{ source }}</span>
+                }
+              </div>
             </div>
           </li>
         }

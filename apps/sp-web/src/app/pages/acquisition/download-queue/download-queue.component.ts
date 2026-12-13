@@ -122,19 +122,20 @@ export class DownloadQueueComponent {
     }
   }
 
-  protected tone(item: AcquisitionQueueItem): 'danger' | 'warn' | 'ok' | 'idle' {
-    const label = this.statusLabel(item);
-    if (label === 'Failed') {
-      return 'danger';
+  /** Which of the page's status colours it takes. */
+  protected tone(item: AcquisitionQueueItem): 'failed' | 'import' | 'downloading' | 'queued' {
+    switch (this.statusLabel(item)) {
+      case 'Failed':
+      case 'Warning':
+        return 'failed';
+      case 'Importing':
+      case 'Waiting to import':
+        return 'import';
+      case 'Downloading':
+        return 'downloading';
+      default:
+        return (item.trackedDownloadStatus ?? '').toLowerCase() === 'warning' ? 'failed' : 'queued';
     }
-    if (
-      label === 'Warning' ||
-      label === 'Waiting to import' ||
-      (item.trackedDownloadStatus ?? '').toLowerCase() === 'warning'
-    ) {
-      return 'warn';
-    }
-    return label === 'Downloading' || label === 'Importing' ? 'ok' : 'idle';
   }
 
   protected percentValue(item: AcquisitionQueueItem): number | null {
@@ -183,8 +184,9 @@ export class DownloadQueueComponent {
     return item.errorMessage ?? (item.messages.length > 0 ? item.messages.join(' · ') : null);
   }
 
+  /** Where it's coming from: the download client and indexer. */
   protected source(item: AcquisitionQueueItem): string | null {
-    const parts = [item.quality, item.downloadClient, item.indexer].filter((part): part is string =>
+    const parts = [item.downloadClient, item.indexer].filter((part): part is string =>
       Boolean(part),
     );
     return parts.length > 0 ? parts.join(' · ') : null;
