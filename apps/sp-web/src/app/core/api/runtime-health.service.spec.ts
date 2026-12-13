@@ -182,6 +182,7 @@ describe('RuntimeHealthService', () => {
       getStatus: vi.fn().mockReturnValue(of(buildSetupStatus())),
     };
     const acquisitionService = {
+      getQueue: vi.fn(() => of({ available: false, items: [] })),
       getScenesFeed: vi.fn(() =>
         of({
           total: 0,

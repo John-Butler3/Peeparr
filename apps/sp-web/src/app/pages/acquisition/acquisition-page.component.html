@@ -62,6 +62,8 @@
       }
     </section>
 
+    <app-download-queue [returnTo]="currentRouteUrl()" />
+
     @if (!hasItems()) {
       <section
         class="state-shell empty-shell app-state-block"

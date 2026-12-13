@@ -1,11 +1,20 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { AcquisitionScenesFeedDto } from './dto/acquisition-scene-feed.dto';
+import {
+  AcquisitionQueueDto,
+  AcquisitionScenesFeedDto,
+} from './dto/acquisition-scene-feed.dto';
 import { AcquisitionScenesQueryDto } from './dto/acquisition-scenes-query.dto';
 import { AcquisitionService } from './acquisition.service';
 
 @Controller('api/acquisition')
 export class AcquisitionController {
   constructor(private readonly acquisitionService: AcquisitionService) {}
+
+  /** Whisparr's download queue, live: progress and time left for each. */
+  @Get('queue')
+  getQueue(): Promise<AcquisitionQueueDto> {
+    return this.acquisitionService.getQueue();
+  }
 
   @Get('scenes')
   getAcquisitionScenes(

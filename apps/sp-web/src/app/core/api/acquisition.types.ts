@@ -25,3 +25,35 @@ export interface AcquisitionScenesResponse {
   countsByLifecycle: AcquisitionCountsByLifecycle;
   items: AcquisitionSceneItem[];
 }
+
+/** A download in Whisparr's queue (GET /api/acquisition/queue). */
+export interface AcquisitionQueueItem {
+  queueId: number | null;
+  movieId: number | null;
+  sceneId: string | null;
+  title: string;
+  releaseTitle: string | null;
+  imageUrl: string | null;
+  studio: string | null;
+  status: string | null;
+  trackedDownloadState: string | null;
+  trackedDownloadStatus: string | null;
+  errorMessage: string | null;
+  messages: string[];
+  size: number | null;
+  sizeLeft: number | null;
+  progress: number | null;
+  timeLeft: string | null;
+  estimatedCompletionTime: string | null;
+  added: string | null;
+  downloadClient: string | null;
+  protocol: string | null;
+  indexer: string | null;
+  quality: string | null;
+  whisparrViewUrl: string | null;
+}
+
+export interface AcquisitionQueueResponse {
+  available: boolean;
+  items: AcquisitionQueueItem[];
+}

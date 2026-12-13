@@ -33,6 +33,27 @@ export interface WhisparrMovieLookupResult {
   cachedDurationSeconds: number | null;
 }
 
+/** One download in Whisparr's queue, with its progress (the Acquisition page's list). */
+export interface WhisparrQueueDetailItem {
+  queueId: number | null;
+  movieId: number | null;
+  title: string | null;
+  status: string | null;
+  trackedDownloadState: string | null;
+  trackedDownloadStatus: string | null;
+  errorMessage: string | null;
+  messages: string[];
+  size: number | null;
+  sizeLeft: number | null;
+  timeLeft: string | null;
+  estimatedCompletionTime: string | null;
+  added: string | null;
+  downloadClient: string | null;
+  protocol: string | null;
+  indexer: string | null;
+  quality: string | null;
+}
+
 export interface WhisparrQueueSnapshotItem {
   movieId: number;
   status: string | null;
@@ -87,7 +108,10 @@ export class WhisparrAdapter {
   private static readonly VERSION_TTL_MS = 5 * 60_000;
   private readonly logger = new Logger(WhisparrAdapter.name);
   // Major version by base URL: 2 is Whisparr v2 (Sonarr-based), 3+ is Eros.
-  private readonly versions = new Map<string, { major: number; checkedAt: number }>();
+  private readonly versions = new Map<
+    string,
+    { major: number; checkedAt: number }
+  >();
 
   constructor(
     private readonly runtimeHealthService: RuntimeHealthService,
@@ -102,7 +126,10 @@ export class WhisparrAdapter {
       return false;
     }
     const cached = this.versions.get(config.baseUrl);
-    if (cached && Date.now() - cached.checkedAt < WhisparrAdapter.VERSION_TTL_MS) {
+    if (
+      cached &&
+      Date.now() - cached.checkedAt < WhisparrAdapter.VERSION_TTL_MS
+    ) {
       return cached.major === 2;
     }
     const status = await this.fetchJsonPayload(
@@ -113,7 +140,9 @@ export class WhisparrAdapter {
   }
 
   private rememberVersion(baseUrl: string, status: unknown): number {
-    const version = this.readString((status as Record<string, unknown> | null)?.version);
+    const version = this.readString(
+      (status as Record<string, unknown> | null)?.version,
+    );
     const major = Number(version?.split('.')[0]) || 3;
     this.versions.set(baseUrl, { major, checkedAt: Date.now() });
     return major;
@@ -155,7 +184,9 @@ export class WhisparrAdapter {
     }
 
     if (this.v2 && (await this.isV2(config))) {
-      return this.trackRuntimeHealth(() => this.v2!.findByStashId(normalizedStashId, config));
+      return this.trackRuntimeHealth(() =>
+        this.v2!.findByStashId(normalizedStashId, config),
+      );
     }
 
     return this.trackRuntimeHealth(async () => {
@@ -258,10 +289,12 @@ export class WhisparrAdapter {
       const movie = this.parseMovieLookupEntry(payload);
       if (!movie) {
         this.logger.warn(
-          `Whisparr movie-by-id payload could not be normalized: ${this.safeJson({
-            movieId,
-            payloadPreview: this.previewPayload(payload),
-          })}`,
+          `Whisparr movie-by-id payload could not be normalized: ${this.safeJson(
+            {
+              movieId,
+              payloadPreview: this.previewPayload(payload),
+            },
+          )}`,
         );
         return null;
       }
@@ -309,6 +342,18 @@ export class WhisparrAdapter {
       );
 
       return normalized;
+    });
+  }
+
+  /** Everything in Whisparr's download queue, in its order, with sizes and times. */
+  async getQueueDetails(
+    config: WhisparrAdapterBaseConfig,
+  ): Promise<WhisparrQueueDetailItem[]> {
+    return this.trackRuntimeHealth(async () => {
+      const records = await this.fetchAllQueueRecords(config);
+      return records
+        .map((entry) => this.parseQueueDetail(entry))
+        .filter((entry): entry is WhisparrQueueDetailItem => entry !== null);
     });
   }
 
@@ -373,7 +418,9 @@ export class WhisparrAdapter {
 
       return payload
         .map((entry) => this.parseQualityProfileEntry(entry))
-        .filter((entry): entry is WhisparrQualityProfileOption => entry !== null);
+        .filter(
+          (entry): entry is WhisparrQualityProfileOption => entry !== null,
+        );
     });
   }
 
@@ -404,7 +451,9 @@ export class WhisparrAdapter {
     }
 
     if (this.v2 && (await this.isV2(config))) {
-      await this.trackRuntimeHealth(() => this.v2!.remove(movieId, config, options));
+      await this.trackRuntimeHealth(() =>
+        this.v2!.remove(movieId, config, options),
+      );
       return;
     }
 
@@ -426,7 +475,6 @@ export class WhisparrAdapter {
       );
     });
   }
-
 
   async createMovie(
     input: WhisparrCreateMovieInput,
@@ -668,7 +716,6 @@ export class WhisparrAdapter {
     }
   }
 
-
   private async fetchJsonPayload(
     endpoint: string,
     config: WhisparrAdapterBaseConfig,
@@ -837,6 +884,58 @@ export class WhisparrAdapter {
     };
   }
 
+  private parseQueueDetail(entry: unknown): WhisparrQueueDetailItem | null {
+    if (!entry || typeof entry !== 'object') {
+      return null;
+    }
+    const record = entry as Record<string, unknown>;
+    const nested = (value: unknown, key: string): unknown =>
+      value && typeof value === 'object'
+        ? (value as Record<string, unknown>)[key]
+        : undefined;
+    const messages: string[] = [];
+    if (Array.isArray(record.statusMessages)) {
+      for (const group of record.statusMessages) {
+        const lines = nested(group, 'messages');
+        if (Array.isArray(lines)) {
+          for (const line of lines) {
+            const text = this.readString(line);
+            if (text && !messages.includes(text)) {
+              messages.push(text);
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      queueId: this.readNumber(record.id),
+      movieId:
+        this.readNumber(record.movieId) ??
+        this.readNumber(nested(record.movie, 'id')) ??
+        this.readNumber(record.episodeId),
+      title: this.readString(record.title),
+      status: this.readString(record.status),
+      trackedDownloadState: this.readString(record.trackedDownloadState),
+      trackedDownloadStatus: this.readString(record.trackedDownloadStatus),
+      errorMessage: this.readString(record.errorMessage),
+      messages,
+      size: this.readNumber(record.size),
+      sizeLeft:
+        this.readNumber(record.sizeleft) ?? this.readNumber(record.sizeLeft),
+      timeLeft:
+        this.readString(record.timeleft) ?? this.readString(record.timeLeft),
+      estimatedCompletionTime: this.readString(record.estimatedCompletionTime),
+      added: this.readString(record.added),
+      downloadClient: this.readString(record.downloadClient),
+      protocol: this.readString(record.protocol),
+      indexer: this.readString(record.indexer),
+      quality: this.readString(
+        nested(nested(record.quality, 'quality'), 'name'),
+      ),
+    };
+  }
+
   private parseRootFolderEntry(
     entry: unknown,
   ): WhisparrRootFolderOption | null {
@@ -936,7 +1035,6 @@ export class WhisparrAdapter {
 
     return parsed.toString();
   }
-
 
   private resolveMovieByIdEndpoint(baseUrl: string, movieId: number): string {
     const parsed = new URL(baseUrl);

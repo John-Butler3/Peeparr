@@ -1,0 +1,117 @@
+@if (available()) {
+  <section class="download-queue app-section-panel" data-testid="download-queue">
+    <div class="queue-head">
+      <div>
+        <h2>Download queue</h2>
+        <p class="queue-summary">
+          @if (items().length > 0) {
+            {{ summary() }} in Whisparr
+          } @else {
+            Nothing downloading right now
+          }
+        </p>
+      </div>
+      <span class="queue-live" title="Updates every few seconds">
+        <span class="queue-live-dot" aria-hidden="true"></span>Live
+      </span>
+    </div>
+
+    @if (items().length > 0) {
+      <ol class="queue-list">
+        @for (item of items(); track trackId(item, $index)) {
+          <li class="queue-item" [attr.data-tone]="tone(item)" data-testid="download-queue-item">
+            @if (item.sceneId) {
+              <a
+                class="queue-art"
+                [routerLink]="['/scene', item.sceneId]"
+                [queryParams]="returnTo ? { returnTo } : null"
+                [attr.aria-label]="'Open ' + item.title"
+              >
+                @if (item.imageUrl) {
+                  <img [src]="item.imageUrl" alt="" loading="lazy" />
+                }
+              </a>
+            } @else {
+              <div class="queue-art" aria-hidden="true">
+                @if (item.imageUrl) {
+                  <img [src]="item.imageUrl" alt="" loading="lazy" />
+                }
+              </div>
+            }
+
+            <div class="queue-body">
+              <div class="queue-title-row">
+                <h3 class="queue-title">
+                  @if (item.sceneId) {
+                    <a
+                      [routerLink]="['/scene', item.sceneId]"
+                      [queryParams]="returnTo ? { returnTo } : null"
+                      >{{ item.title }}</a
+                    >
+                  } @else {
+                    {{ item.title }}
+                  }
+                </h3>
+                <span class="queue-status">{{ statusLabel(item) }}</span>
+              </div>
+
+              @if (item.studio || (item.releaseTitle && item.releaseTitle !== item.title)) {
+                <p class="queue-release">
+                  @if (item.studio) {
+                    <span>{{ item.studio }}</span>
+                  }
+                  @if (item.releaseTitle && item.releaseTitle !== item.title) {
+                    <span class="queue-release-name" [title]="item.releaseTitle">{{
+                      item.releaseTitle
+                    }}</span>
+                  }
+                </p>
+              }
+
+              <div
+                class="queue-bar"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="percentValue(item)"
+                [attr.aria-label]="'Downloaded of ' + item.title"
+              >
+                <div class="queue-bar-fill" [style.width.%]="item.progress ?? 0"></div>
+              </div>
+
+              <p class="queue-numbers">
+                @if (progressLabel(item); as percent) {
+                  <strong>{{ percent }}</strong>
+                }
+                @if (sizeLabel(item); as size) {
+                  <span>{{ size }}</span>
+                }
+                @if (timeLeftLabel(item); as left) {
+                  <span>{{ left }}</span>
+                }
+                @if (finishLabel(item); as finish) {
+                  <span>{{ finish }}</span>
+                }
+              </p>
+
+              @if (source(item) || item.whisparrViewUrl) {
+                <p class="queue-source">
+                  @if (source(item); as source) {
+                    <span>{{ source }}</span>
+                  }
+                  @if (item.whisparrViewUrl) {
+                    <a [href]="item.whisparrViewUrl" target="_blank" rel="noopener">Whisparr</a>
+                  }
+                </p>
+              }
+
+              @if (detail(item); as detail) {
+                <p class="queue-detail">{{ detail }}</p>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+}

@@ -67,8 +67,10 @@ describe('AcquisitionService', () => {
     getConfiguredCatalogProviderType: getConfiguredCatalogProviderTypeMock,
   } as unknown as CatalogProviderService;
 
+  const getQueueDetailsMock = jest.fn();
   const whisparrAdapter = {
     buildSceneViewUrl: buildSceneViewUrlMock,
+    getQueueDetails: getQueueDetailsMock,
   } as unknown as WhisparrAdapter;
 
   const prismaService = {
@@ -261,5 +263,76 @@ describe('AcquisitionService', () => {
     const result = await service.getScenesFeed(1, 2);
 
     expect(result.items.every((item) => item.source === 'FANSDB')).toBe(true);
+  });
+
+  describe('getQueue', () => {
+    const queueEntry = (overrides: Record<string, unknown> = {}) => ({
+      queueId: 1,
+      movieId: 44,
+      title: 'Release.Name.1080p',
+      status: 'downloading',
+      trackedDownloadState: 'downloading',
+      trackedDownloadStatus: 'ok',
+      errorMessage: null,
+      messages: [],
+      size: 1000,
+      sizeLeft: 250,
+      timeLeft: '00:05:00',
+      estimatedCompletionTime: '2026-03-10T00:05:00Z',
+      added: '2026-03-10T00:00:00Z',
+      downloadClient: 'qBittorrent',
+      protocol: 'torrent',
+      indexer: 'Indexer',
+      quality: 'WEBDL-1080p',
+      ...overrides,
+    });
+
+    it('lists every download with its progress and the scene it is for', async () => {
+      getQueueDetailsMock.mockResolvedValue([
+        queueEntry(),
+        queueEntry({
+          queueId: 2,
+          movieId: 99,
+          title: 'Other.Release',
+          size: null,
+        }),
+      ]);
+      sceneIndexFindManyMock.mockResolvedValue([
+        {
+          stashId: 'scene-1',
+          whisparrMovieId: 44,
+          title: 'Title scene-1',
+          imageUrl: null,
+          studioName: 'Studio',
+        },
+      ]);
+
+      const result = await service.getQueue();
+
+      expect(result.available).toBe(true);
+      expect(result.items).toHaveLength(2);
+      expect(result.items[0]).toMatchObject({
+        sceneId: 'scene-1',
+        title: 'Title scene-1',
+        releaseTitle: 'Release.Name.1080p',
+        progress: 75,
+        timeLeft: '00:05:00',
+        whisparrViewUrl: 'http://whisparr.local/movie/44',
+      });
+      expect(result.items[1]).toMatchObject({
+        sceneId: null,
+        title: 'Other.Release',
+        progress: null,
+      });
+    });
+
+    it('says so when Whisparr cannot be reached', async () => {
+      getQueueDetailsMock.mockRejectedValue(new Error('down'));
+
+      await expect(service.getQueue()).resolves.toEqual({
+        available: false,
+        items: [],
+      });
+    });
   });
 });

@@ -22,6 +22,8 @@ import { withStashImageSize } from '../providers/stashdb/stashdb-image-url.util'
 import { WhisparrAdapter } from '../providers/whisparr/whisparr.adapter';
 import {
   AcquisitionCountsByLifecycleDto,
+  AcquisitionQueueDto,
+  AcquisitionQueueItemDto,
   AcquisitionSceneItemDto,
   AcquisitionScenesFeedDto,
 } from './dto/acquisition-scene-feed.dto';
@@ -59,32 +61,32 @@ export class AcquisitionService {
     const where = this.buildWhereClause(lifecycle);
     const [rows, summary, whisparrConfig, catalogProviderType] =
       await Promise.all([
-      this.prisma.sceneIndex.findMany({
-        where,
-        orderBy: [
-          {
-            lifecycleSortOrder: 'asc',
-          },
-          {
-            whisparrQueuePosition: 'asc',
-          },
-          {
-            requestUpdatedAt: 'desc',
-          },
-          {
-            whisparrMovieId: 'asc',
-          },
-          {
-            stashId: 'asc',
-          },
-        ],
-        skip: (page - 1) * perPage,
-        take: perPage,
-      }),
-      this.indexingService.getSceneIndexSummary(),
-      this.getWhisparrConfig(),
-      this.catalogProviderService.getConfiguredCatalogProviderType(),
-    ]);
+        this.prisma.sceneIndex.findMany({
+          where,
+          orderBy: [
+            {
+              lifecycleSortOrder: 'asc',
+            },
+            {
+              whisparrQueuePosition: 'asc',
+            },
+            {
+              requestUpdatedAt: 'desc',
+            },
+            {
+              whisparrMovieId: 'asc',
+            },
+            {
+              stashId: 'asc',
+            },
+          ],
+          skip: (page - 1) * perPage,
+          take: perPage,
+        }),
+        this.indexingService.getSceneIndexSummary(),
+        this.getWhisparrConfig(),
+        this.catalogProviderService.getConfiguredCatalogProviderType(),
+      ]);
     const countsByLifecycle = this.toCountsByLifecycle(summary);
     const total =
       lifecycle === 'ANY'
@@ -126,6 +128,98 @@ export class AcquisitionService {
         ),
       ),
     };
+  }
+
+  /**
+   * Whisparr's whole download queue, live, in its order: each download's
+   * progress and time left, with the scene it's for where Peeparr knows it.
+   */
+  async getQueue(): Promise<AcquisitionQueueDto> {
+    const config = await this.getWhisparrConfig();
+    if (!config) {
+      return { available: false, items: [] };
+    }
+
+    let entries;
+    try {
+      entries = await this.whisparrAdapter.getQueueDetails(config);
+    } catch (error) {
+      this.logger.warn(
+        `Whisparr queue unavailable: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return { available: false, items: [] };
+    }
+
+    const movieIds = [
+      ...new Set(
+        entries
+          .map((entry) => entry.movieId)
+          .filter((id): id is number => id !== null),
+      ),
+    ];
+    const scenes =
+      movieIds.length > 0
+        ? await this.prisma.sceneIndex.findMany({
+            where: { whisparrMovieId: { in: movieIds } },
+            select: {
+              stashId: true,
+              whisparrMovieId: true,
+              title: true,
+              imageUrl: true,
+              studioName: true,
+            },
+          })
+        : [];
+    const byMovieId = new Map(
+      scenes.map((scene) => [scene.whisparrMovieId, scene]),
+    );
+
+    const items = entries.map((entry): AcquisitionQueueItemDto => {
+      const scene =
+        entry.movieId !== null ? byMovieId.get(entry.movieId) : undefined;
+      const progress =
+        entry.size !== null && entry.size > 0 && entry.sizeLeft !== null
+          ? Math.min(
+              100,
+              Math.max(0, ((entry.size - entry.sizeLeft) / entry.size) * 100),
+            )
+          : null;
+      return {
+        queueId: entry.queueId,
+        movieId: entry.movieId,
+        sceneId: scene?.stashId ?? null,
+        title: scene?.title?.trim() || entry.title || 'Unknown download',
+        releaseTitle: entry.title,
+        imageUrl: scene?.imageUrl
+          ? withStashImageSize(scene.imageUrl, 300)
+          : null,
+        studio: scene?.studioName ?? null,
+        status: entry.status,
+        trackedDownloadState: entry.trackedDownloadState,
+        trackedDownloadStatus: entry.trackedDownloadStatus,
+        errorMessage: entry.errorMessage,
+        messages: entry.messages,
+        size: entry.size,
+        sizeLeft: entry.sizeLeft,
+        progress,
+        timeLeft: entry.timeLeft,
+        estimatedCompletionTime: entry.estimatedCompletionTime,
+        added: entry.added,
+        downloadClient: entry.downloadClient,
+        protocol: entry.protocol,
+        indexer: entry.indexer,
+        quality: entry.quality,
+        whisparrViewUrl:
+          entry.movieId !== null
+            ? this.whisparrAdapter.buildSceneViewUrl(
+                config.baseUrl,
+                entry.movieId,
+              )
+            : null,
+      };
+    });
+
+    return { available: true, items };
   }
 
   private toCountsByLifecycle(summary: {
@@ -188,7 +282,8 @@ export class AcquisitionService {
     whisparrBaseUrl: string | null,
     source: CatalogProviderKey,
   ): AcquisitionSceneItemDto {
-    const title = row.title?.trim() || `Unknown scene (${row.stashId.slice(0, 8)})`;
+    const title =
+      row.title?.trim() || `Unknown scene (${row.stashId.slice(0, 8)})`;
     const description =
       row.description ??
       (row.title
