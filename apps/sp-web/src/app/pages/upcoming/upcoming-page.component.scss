@@ -152,22 +152,92 @@
   margin-bottom: 8px;
 }
 
-.month {
+// A tab per month; the one in view is lit, empty ones are dimmed.
+.months {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  // Fades out at the edges rather than cutting a tab in half.
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 20px), transparent);
+}
+
+.months::-webkit-scrollbar {
+  display: none;
+}
+
+.month-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
   font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-quick) var(--yt-ease),
+    color var(--motion-quick) var(--yt-ease);
+}
+
+.month-tab:hover {
+  background: var(--yt-hover, rgb(255 255 255 / 8%));
+}
+
+.month-tab.empty {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.month-tab.active {
+  background: var(--yt-chip-active-bg, #f1f1f1);
+  color: var(--yt-chip-active-text, #0f0f0f);
+}
+
+.month-tab .count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yt-red, #ff0033) 85%, transparent);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .today-link {
   display: inline-flex;
   min-height: 32px;
   align-items: center;
+  margin-right: 2px;
   padding: 0 12px;
   font-size: 0.8125rem;
+  transition:
+    background-color var(--motion-quick) var(--yt-ease),
+    color var(--motion-quick) var(--yt-ease);
 }
 
-.arrows {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
+// Lit up once you've moved away from today, as the way back.
+.today-link.away {
+  background: var(--yt-red, #ff0033);
+  color: #fff;
 }
 
 .arrow {
@@ -177,13 +247,18 @@
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: var(--yt-chip-bg, var(--surface-elevated));
   color: var(--text-primary);
   cursor: pointer;
 }
 
-.arrow:hover {
-  background: var(--yt-hover, rgb(255 255 255 / 10%));
+.arrow:hover:not(:disabled) {
+  background: var(--yt-chip-hover, rgb(255 255 255 / 14%));
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .strip {
@@ -224,6 +299,10 @@
 
 .day.past {
   opacity: 0.55;
+}
+
+.day:not(.has-releases) .num {
+  font-weight: 500;
 }
 
 .day.has-releases {
@@ -289,10 +368,52 @@
   padding-top: 16px;
 }
 
+// Where the list crosses from the last month into what's coming up.
+.era {
+  scroll-margin-top: calc(var(--shell-masthead-h, 0px) + var(--calendar-h, 128px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.era::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--yt-border, rgb(255 255 255 / 12%));
+}
+
+.agenda > .era:first-child {
+  margin-top: 8px;
+}
+
 .day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
   margin: 0 0 10px;
+}
+
+.day-head h2 {
+  margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
+}
+
+.day-meta {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.day-group.past .day-head h2 {
+  color: var(--text-secondary, var(--text-muted));
 }
 
 .grid {
@@ -306,7 +427,7 @@
     padding: 12px 12px 96px;
   }
 
-  .day-group {
+  .agenda {
     --calendar-h: 112px;
   }
 
@@ -316,8 +437,8 @@
     padding-inline: 12px;
   }
 
-  .arrows {
-    display: none;
+  .month-tab {
+    padding: 0 10px;
   }
 
   .grid {

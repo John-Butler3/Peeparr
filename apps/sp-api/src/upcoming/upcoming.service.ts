@@ -31,12 +31,13 @@ interface FoundScene {
  */
 @Injectable()
 export class UpcomingService {
-  /** Recent releases stay on the calendar this long. */
-  static readonly PAST_DAYS = 7;
+  /** Recent releases stay on the calendar this long (about a month). */
+  static readonly PAST_DAYS = 31;
   /** How far ahead to look. */
   static readonly FUTURE_DAYS = 180;
   private static readonly PER_PAGE = 40;
-  private static readonly MAX_PAGES = 3;
+  // Enough for a busy site's month back plus what's scheduled ahead.
+  private static readonly MAX_PAGES = 6;
   private static readonly CONCURRENCY = 6;
   /** Catalog lookups are cached this long; requested scenes are always fresh. */
   private static readonly CACHE_MS = 30 * 60_000;

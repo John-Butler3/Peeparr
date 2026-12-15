@@ -39,11 +39,20 @@ describe('UpcomingPageComponent', () => {
           provide: UpcomingService,
           useValue: {
             getUpcoming: () =>
-              of({ from: '2026-10-09', to: '2027-04-14', today: '2026-10-16', items: [], ...response }),
+              of({
+                from: '2026-10-09',
+                to: '2027-04-14',
+                today: '2026-10-16',
+                items: [],
+                ...response,
+              }),
           },
         },
         { provide: SceneQuickRequestService, useValue: quickRequest },
-        { provide: AppNotificationsService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
+        {
+          provide: AppNotificationsService,
+          useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(UpcomingPageComponent);
@@ -60,7 +69,9 @@ describe('UpcomingPageComponent', () => {
   it('lists releases a day at a time, with why each is there', async () => {
     const { element } = await render({ items });
 
-    const heads = Array.from(element.querySelectorAll('.day-head')).map((h) => h.textContent?.trim());
+    const heads = Array.from(element.querySelectorAll('.day-head')).map((h) =>
+      h.textContent?.trim(),
+    );
     expect(heads[0]).toMatch(/^Today · /);
     expect(heads[1]).toMatch(/^Tomorrow · /);
     expect(element.querySelectorAll('[data-date="2026-10-17"] app-scene-card')).toHaveLength(2);
@@ -84,8 +95,8 @@ describe('UpcomingPageComponent', () => {
   it('filters to one kind of reason', async () => {
     const { fixture, element } = await render({ items });
 
-    const performers = Array.from(element.querySelectorAll<HTMLButtonElement>('.filter')).find((b) =>
-      b.textContent?.includes('Performers'),
+    const performers = Array.from(element.querySelectorAll<HTMLButtonElement>('.filter')).find(
+      (b) => b.textContent?.includes('Performers'),
     )!;
     expect(performers.textContent).toContain('1');
     performers.click();
@@ -102,10 +113,59 @@ describe('UpcomingPageComponent', () => {
     fixture.detectChanges();
 
     expect(quickRequest.tryQuickRequest).toHaveBeenCalledWith('b');
-    const requestedFilter = Array.from(element.querySelectorAll<HTMLButtonElement>('.filter')).find((b) =>
-      b.textContent?.includes('Requested'),
+    const requestedFilter = Array.from(element.querySelectorAll<HTMLButtonElement>('.filter')).find(
+      (b) => b.textContent?.includes('Requested'),
     )!;
     expect(requestedFilter.textContent).toContain('2');
+  });
+
+  it('splits the last month from what is coming up, with tabs per month', async () => {
+    const { element } = await render({
+      from: '2026-09-15',
+      items: [
+        item('old', '2026-09-20', [{ kind: 'STUDIO', id: 'st1', name: 'Anchor Studios' }]),
+        ...items,
+      ],
+    });
+
+    const eras = Array.from(element.querySelectorAll('.era')).map((e) => e.textContent?.trim());
+    expect(eras).toEqual(['Out in the last month', 'Coming up']);
+    expect(element.querySelector('[data-date="2026-09-20"] .day-meta')?.textContent).toContain(
+      '1 release · 4 weeks ago',
+    );
+    const tabs = Array.from(element.querySelectorAll<HTMLElement>('.month-tab')).map(
+      (t) => t.dataset['month'],
+    );
+    expect(tabs).toEqual(['2026-09', '2026-10', '2026-11']);
+    expect(element.querySelector('[data-month="2026-09"] .count')?.textContent).toBe('1');
+    expect(element.querySelector('[data-month="2026-11"] .count')).toBeNull();
+  });
+
+  it('steps between release days and jumps by month', async () => {
+    const { fixture, element } = await render({
+      from: '2026-09-15',
+      items: [
+        item('old', '2026-09-20', [{ kind: 'STUDIO', id: 'st1', name: 'Anchor Studios' }]),
+        ...items,
+      ],
+    });
+    const page = fixture.componentInstance as unknown as Record<string, () => unknown>;
+    page['jumpTo'].call(page, '2026-10-16', 'auto');
+    fixture.detectChanges();
+
+    expect(page['previousDay']()).toBe('2026-09-20');
+    expect(page['nextDay']()).toBe('2026-10-17');
+    element.querySelector<HTMLButtonElement>('[aria-label="Next release day"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[data-day="2026-10-17"]')?.classList).toContain('active');
+    expect(element.querySelector('.today-link')?.classList).toContain('away');
+
+    element.querySelector<HTMLButtonElement>('[data-month="2026-09"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[data-month="2026-09"]')?.classList).toContain('active');
+    expect(
+      element.querySelector<HTMLButtonElement>('[aria-label="Previous release day"]')!.disabled,
+    ).toBe(true);
   });
 
   it('explains how to fill it when nothing is coming up', async () => {

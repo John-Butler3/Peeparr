@@ -14,7 +14,7 @@ export interface UpcomingItemDto extends ScenesFeedItemDto {
 }
 
 export interface UpcomingResponseDto {
-  /** The window shown, as YYYY-MM-DD (from includes the last week). */
+  /** The window shown, as YYYY-MM-DD (from includes the last month). */
   from: string;
   to: string;
   today: string;

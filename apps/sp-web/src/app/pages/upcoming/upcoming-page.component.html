@@ -1,7 +1,10 @@
 <main class="upcoming-page">
   <header class="page-head">
     <h1>Upcoming</h1>
-    <p>New releases from scenes you've requested and your favourite performers and sites.</p>
+    <p>
+      New releases from scenes you've requested and your favourite performers and sites, from the
+      last month to six months ahead.
+    </p>
   </header>
 
   @if (loading()) {
@@ -44,13 +47,49 @@
     <!-- The sliding calendar: one pill per day, dots for days with releases. -->
     <div class="calendar" data-testid="upcoming-calendar">
       <div class="calendar-head">
-        <span class="month">{{ activeMonth() }}</span>
-        <button type="button" class="today-link" (click)="jumpTo(today()!)">Today</button>
-        <span class="arrows">
-          <button type="button" class="arrow" aria-label="Earlier days" (click)="slide(-1)">
+        <nav class="months" aria-label="Months">
+          @for (month of months(); track month.key) {
+            <button
+              type="button"
+              class="month-tab"
+              [attr.data-month]="month.key"
+              [class.active]="activeMonthKey() === month.key"
+              [class.empty]="month.count === 0"
+              [attr.aria-current]="activeMonthKey() === month.key ? 'true' : null"
+              (click)="jumpToMonth(month.key)"
+            >
+              {{ month.label }}
+              @if (month.count > 0) {
+                <span class="count">{{ month.count }}</span>
+              }
+            </button>
+          }
+        </nav>
+        <span class="controls">
+          <button
+            type="button"
+            class="today-link"
+            [class.away]="!onToday()"
+            (click)="jumpTo(today()!)"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            class="arrow"
+            aria-label="Previous release day"
+            [disabled]="!previousDay()"
+            (click)="jumpTo(previousDay()!)"
+          >
             <i class="pi pi-chevron-left" aria-hidden="true"></i>
           </button>
-          <button type="button" class="arrow" aria-label="Later days" (click)="slide(1)">
+          <button
+            type="button"
+            class="arrow"
+            aria-label="Next release day"
+            [disabled]="!nextDay()"
+            (click)="jumpTo(nextDay()!)"
+          >
             <i class="pi pi-chevron-right" aria-hidden="true"></i>
           </button>
         </span>
@@ -83,8 +122,20 @@
 
     <div class="agenda">
       @for (group of groups(); track group.date) {
-        <section class="day-group" [attr.data-date]="group.date">
-          <h2 class="day-head">{{ group.label }}</h2>
+        @if (group.era === 'past') {
+          <p class="era">Out in the last month</p>
+        } @else if (group.era === 'future') {
+          <p class="era">Coming up</p>
+        }
+        <section
+          class="day-group"
+          [attr.data-date]="group.date"
+          [class.past]="group.date < today()!"
+        >
+          <header class="day-head">
+            <h2>{{ group.label }}</h2>
+            <span class="day-meta">{{ group.meta }}</span>
+          </header>
           <div class="grid">
             @for (item of group.items; track item.id) {
               <app-scene-card

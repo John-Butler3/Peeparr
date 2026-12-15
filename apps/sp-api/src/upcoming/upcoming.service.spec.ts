@@ -114,7 +114,7 @@ describe('UpcomingService', () => {
     const result = await service.getUpcoming(NOW);
 
     expect(result).toMatchObject({
-      from: '2026-10-09',
+      from: '2026-09-15',
       to: '2027-04-14',
       today: '2026-10-16',
     });

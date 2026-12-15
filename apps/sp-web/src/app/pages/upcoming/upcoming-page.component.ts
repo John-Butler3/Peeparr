@@ -31,14 +31,26 @@ interface CalendarDay {
 interface DayGroup {
   date: string;
   label: string;
+  /** "3 releases · in 4 days". */
+  meta: string;
+  /** Starts the "Out in the last month" or "Coming up" part of the list. */
+  era: 'past' | 'future' | null;
   items: UpcomingItem[];
 }
 
+interface MonthTab {
+  /** YYYY-MM. */
+  key: string;
+  label: string;
+  count: number;
+}
+
 /**
- * What's coming up: requested scenes that aren't out yet, and new releases
- * from favourite performers and sites, on a sliding calendar. The strip of
- * days scrolls sideways; tapping a day jumps the list to it, and scrolling
- * the list keeps the strip on the day in view.
+ * What's coming up (and what came out in the last month): requested scenes
+ * and new releases from favourite performers and sites, on a sliding
+ * calendar. Month tabs jump a month at a time, the arrows step from one
+ * release day to the next, and tapping a day in the strip jumps the list to
+ * it; scrolling the list keeps all of them on the day in view.
  */
 @Component({
   selector: 'app-upcoming-page',
@@ -93,13 +105,86 @@ export class UpcomingPageComponent {
   });
 
   protected readonly groups = computed<DayGroup[]>(() => {
-    const groups = new Map<string, UpcomingItem[]>();
+    const today = this.today();
+    const byDate = new Map<string, UpcomingItem[]>();
     for (const item of this.filtered()) {
-      const list = groups.get(item.releaseDate) ?? [];
+      const list = byDate.get(item.releaseDate) ?? [];
       list.push(item);
-      groups.set(item.releaseDate, list);
+      byDate.set(item.releaseDate, list);
     }
-    return [...groups.entries()].map(([date, items]) => ({ date, label: this.dayLabel(date), items }));
+    const entries = [...byDate.entries()];
+    const hasPast = !!today && entries.some(([date]) => date < today);
+    let seenFuture = false;
+    return entries.map(([date, items], index) => {
+      let era: DayGroup['era'] = null;
+      if (today && index === 0 && date < today) {
+        era = 'past';
+      } else if (today && hasPast && !seenFuture && date >= today) {
+        era = 'future';
+      }
+      seenFuture ||= !!today && date >= today;
+      return {
+        date,
+        label: this.dayLabel(date),
+        meta: this.dayMeta(date, items.length),
+        era,
+        items,
+      };
+    });
+  });
+
+  /** One tab per month on the calendar, with how many releases it has. */
+  protected readonly months = computed<MonthTab[]>(() => {
+    const days = this.days();
+    const today = this.today();
+    if (days.length === 0 || !today) {
+      return [];
+    }
+    const counts = new Map<string, number>();
+    for (const item of this.filtered()) {
+      const key = item.releaseDate.slice(0, 7);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const tabs: MonthTab[] = [];
+    for (const day of days) {
+      const key = day.date.slice(0, 7);
+      if (tabs.at(-1)?.key === key) {
+        continue;
+      }
+      const d = this.parse(day.date);
+      const month = d.toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' });
+      const year = key.slice(0, 4) === today.slice(0, 4) ? '' : ` ’${key.slice(2, 4)}`;
+      tabs.push({ key, label: `${month}${year}`, count: counts.get(key) ?? 0 });
+    }
+    return tabs;
+  });
+
+  protected readonly activeMonthKey = computed(() =>
+    (this.activeDate() ?? this.today() ?? '').slice(0, 7),
+  );
+
+  /** The release days either side of the one in view, for the arrows. */
+  protected readonly previousDay = computed(() => {
+    const active = this.activeDate() ?? this.today();
+    return active
+      ? ([...this.groups()].reverse().find((g) => g.date < active)?.date ?? null)
+      : null;
+  });
+
+  protected readonly nextDay = computed(() => {
+    const active = this.activeDate() ?? this.today();
+    return active ? (this.groups().find((g) => g.date > active)?.date ?? null) : null;
+  });
+
+  /** Whether the list is on today (or the first release day after it). */
+  protected readonly onToday = computed(() => {
+    const today = this.today();
+    const active = this.activeDate();
+    if (!today || !active) {
+      return true;
+    }
+    const first = this.groups().find((g) => g.date >= today)?.date ?? today;
+    return active === first || active === today;
   });
 
   protected readonly days = computed<CalendarDay[]>(() => {
@@ -136,13 +221,6 @@ export class UpcomingPageComponent {
     return days;
   });
 
-  protected readonly activeMonth = computed(() => {
-    const date = this.activeDate() ?? this.today();
-    return date
-      ? this.parse(date).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-      : '';
-  });
-
   constructor() {
     this.load();
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.scrollFrame));
@@ -157,7 +235,7 @@ export class UpcomingPageComponent {
         this.from.set(response.from);
         this.today.set(response.today);
         this.loading.set(false);
-        // Open on today, with the last week just above.
+        // Open on today, with the last month just above.
         requestAnimationFrame(() => this.jumpTo(response.today, 'auto'));
       },
       error: () => {
@@ -179,22 +257,35 @@ export class UpcomingPageComponent {
     const group = groups.find((g) => g.date >= date) ?? groups.at(-1);
     this.activeDate.set(group?.date ?? date);
     this.centreDay(this.activeDate()!, behavior);
+    this.centreMonth(this.activeDate()!.slice(0, 7));
     if (!group) {
       return;
     }
     const element = this.host.querySelector<HTMLElement>(`[data-date="${group.date}"]`);
-    element?.scrollIntoView?.({ behavior, block: 'start' });
+    // Keep a "Coming up" / "Out in the last month" divider in view above it.
+    const era = element?.previousElementSibling?.classList.contains('era')
+      ? (element.previousElementSibling as HTMLElement)
+      : element;
+    era?.scrollIntoView?.({ behavior, block: 'start' });
   }
 
-  /** Slide the strip by most of its width. */
-  protected slide(direction: 1 | -1): void {
-    const strip = this.stripRef?.nativeElement;
-    strip?.scrollBy?.({ left: direction * strip.clientWidth * 0.8, behavior: 'smooth' });
+  /** Jump to a month: today if it's this month, else its first release. */
+  protected jumpToMonth(key: string): void {
+    const today = this.today();
+    if (today?.startsWith(key)) {
+      this.jumpTo(today);
+      return;
+    }
+    const first = this.groups().find((g) => g.date.startsWith(key));
+    this.jumpTo(first?.date ?? `${key}-01`);
   }
 
   protected badges(item: UpcomingItem): SceneCardBadge[] {
     return item.reasons.slice(0, 2).map((reason) => ({
-      label: reason.kind === 'REQUESTED' ? 'Requested' : `★ ${reason.name ?? (reason.kind === 'STUDIO' ? 'Site' : 'Performer')}`,
+      label:
+        reason.kind === 'REQUESTED'
+          ? 'Requested'
+          : `★ ${reason.name ?? (reason.kind === 'STUDIO' ? 'Site' : 'Performer')}`,
     }));
   }
 
@@ -247,7 +338,20 @@ export class UpcomingPageComponent {
       if (current && current !== this.activeDate()) {
         this.activeDate.set(current);
         this.centreDay(current, 'smooth');
+        this.centreMonth(current.slice(0, 7));
       }
+    });
+  }
+
+  private centreMonth(key: string): void {
+    const tabs = this.host.querySelector<HTMLElement>('.months');
+    const tab = tabs?.querySelector<HTMLElement>(`[data-month="${key}"]`);
+    if (!tabs || !tab) {
+      return;
+    }
+    tabs.scrollTo?.({
+      left: tab.offsetLeft - tabs.clientWidth / 2 + tab.offsetWidth / 2,
+      behavior: 'smooth',
     });
   }
 
@@ -257,7 +361,10 @@ export class UpcomingPageComponent {
     if (!strip || !day) {
       return;
     }
-    strip.scrollTo?.({ left: day.offsetLeft - strip.clientWidth / 2 + day.offsetWidth / 2, behavior });
+    strip.scrollTo?.({
+      left: day.offsetLeft - strip.clientWidth / 2 + day.offsetWidth / 2,
+      behavior,
+    });
   }
 
   private dayLabel(date: string): string {
@@ -278,6 +385,23 @@ export class UpcomingPageComponent {
       return `Yesterday · ${full}`;
     }
     return full;
+  }
+
+  private dayMeta(date: string, count: number): string {
+    const releases = count === 1 ? '1 release' : `${count} releases`;
+    const today = this.today();
+    if (!today) {
+      return releases;
+    }
+    const days = Math.round(
+      (this.parse(date).getTime() - this.parse(today).getTime()) / 86_400_000,
+    );
+    const span = Math.abs(days);
+    if (span <= 1) {
+      return releases;
+    }
+    const amount = span < 14 ? `${span} days` : `${Math.round(span / 7)} weeks`;
+    return `${releases} · ${days > 0 ? `in ${amount}` : `${amount} ago`}`;
   }
 
   private parse(date: string): Date {
