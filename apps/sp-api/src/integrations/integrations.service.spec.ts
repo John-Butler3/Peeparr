@@ -724,5 +724,10 @@ describe('IntegrationsService', () => {
       apiKey: 'whisparr-token',
     });
     expect(getRuntimeHealthSummary).toHaveBeenCalledTimes(1);
+
+    // Another tab asking straight after shares that check.
+    await service.refreshRuntimeHealth();
+    expect(stashProbeConnection).toHaveBeenCalledTimes(1);
+    expect(getRuntimeHealthSummary).toHaveBeenCalledTimes(2);
   });
 });

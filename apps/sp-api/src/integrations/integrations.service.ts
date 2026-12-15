@@ -177,7 +177,10 @@ export class IntegrationsService {
     const selectionConfig = isCatalogProviderIntegrationType(type)
       ? this.catalogProviderSelectionConfig()
       : undefined;
-    const configChanged = this.connectionDetailsChanged(existing, persistedValues);
+    const configChanged = this.connectionDetailsChanged(
+      existing,
+      persistedValues,
+    );
     const runtimeService = runtimeHealthServiceForIntegration(type);
 
     try {
@@ -327,7 +330,9 @@ export class IntegrationsService {
     const activeRequests = await this.prisma.request.findMany({
       select: { stashId: true },
     });
-    const activeRequestStashIds = activeRequests.map((request) => request.stashId);
+    const activeRequestStashIds = activeRequests.map(
+      (request) => request.stashId,
+    );
 
     await this.prisma.$transaction([
       this.prisma.sceneIndex.deleteMany({
@@ -350,7 +355,37 @@ export class IntegrationsService {
     ]);
   }
 
+  /**
+   * Every open tab asks for this every 30 seconds; the checks behind it go
+   * out at most this often, and tabs asking meanwhile share the last result.
+   */
+  private static readonly HEALTH_REFRESH_MIN_MS = 60_000;
+  private healthRefresh: {
+    at: number;
+    promise: Promise<RuntimeHealthResponse>;
+  } | null = null;
+
   async refreshRuntimeHealth(): Promise<RuntimeHealthResponse> {
+    const now = Date.now();
+    if (
+      this.healthRefresh &&
+      now - this.healthRefresh.at < IntegrationsService.HEALTH_REFRESH_MIN_MS
+    ) {
+      // Whatever's been recorded since (e.g. a recovery) still shows.
+      await this.healthRefresh.promise.catch(() => undefined);
+      return this.runtimeHealthService.getSummary();
+    }
+    const promise = this.probeAllRuntimeHealth();
+    this.healthRefresh = { at: now, promise };
+    try {
+      return await promise;
+    } catch (error) {
+      this.healthRefresh = null;
+      throw error;
+    }
+  }
+
+  private async probeAllRuntimeHealth(): Promise<RuntimeHealthResponse> {
     const integrations = await this.findAll();
     const activeCatalogProviderType =
       configuredCatalogProviderTypeFromIntegrations(integrations);
@@ -473,7 +508,11 @@ export class IntegrationsService {
     values: PersistedIntegrationValues,
     configured: boolean,
   ): PersistedIntegrationState {
-    if (!configured || !existing || this.connectionDetailsChanged(existing, values)) {
+    if (
+      !configured ||
+      !existing ||
+      this.connectionDetailsChanged(existing, values)
+    ) {
       return {
         status: IntegrationStatus.NOT_CONFIGURED,
         lastHealthyAt: null,
@@ -510,7 +549,10 @@ export class IntegrationsService {
       create: createData,
     } satisfies Prisma.IntegrationConfigUpsertArgs;
 
-    if (isCatalogProviderIntegrationType(type) && this.hasSavedConfig(type, state)) {
+    if (
+      isCatalogProviderIntegrationType(type) &&
+      this.hasSavedConfig(type, state)
+    ) {
       const [, integration] = await this.prisma.$transaction([
         this.prisma.integrationConfig.updateMany({
           where: {
@@ -595,7 +637,9 @@ export class IntegrationsService {
   ): Promise<void> {
     switch (type) {
       case IntegrationType.STASH:
-        await this.stashAdapter.probeConnection(config as StashAdapterBaseConfig);
+        await this.stashAdapter.probeConnection(
+          config as StashAdapterBaseConfig,
+        );
         return;
       case IntegrationType.STASHDB:
       case IntegrationType.FANSDB:

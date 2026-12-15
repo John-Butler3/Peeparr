@@ -1,6 +1,6 @@
 import { BadGatewayException, NotFoundException } from '@nestjs/common';
 import { RuntimeHealthService } from '../../runtime-health/runtime-health.service';
-import { TpdbAdapter } from './tpdb.adapter';
+import { TpdbAdapter, TpdbRateLimitedError } from './tpdb.adapter';
 
 function jsonResponse(
   status: number,
@@ -108,6 +108,35 @@ describe('TpdbAdapter', () => {
       BadGatewayException,
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't count a rate limit as the integration failing", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(429, { retry_after: 600 }, { 'retry-after': '600' }),
+    );
+
+    await expect(adapter.probeConnection(config)).rejects.toBeInstanceOf(
+      TpdbRateLimitedError,
+    );
+    expect(runtimeHealthService.recordFailure).not.toHaveBeenCalled();
+  });
+
+  it('still counts a real failure', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(500, { message: 'down' }));
+
+    await expect(adapter.probeConnection(config)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+    expect(runtimeHealthService.recordFailure).toHaveBeenCalled();
+  });
+
+  it("skips the health check's request when TPDB answered recently", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { data: [] }));
+    await adapter.probeConnection(config);
+    await adapter.probeConnection(config);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(runtimeHealthService.recordSuccess).toHaveBeenCalledTimes(2);
   });
 
   it('maps a scenes feed page into the shared StashdbTrendingScenesResult shape', async () => {

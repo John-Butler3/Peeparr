@@ -10,6 +10,16 @@ import { RuntimeHealthService } from '../../runtime-health/runtime-health.servic
 import { fetchWithTimeout } from '../fetch-with-timeout';
 import { ProviderResponseCache } from '../provider-response-cache';
 import { RequestGate } from '../request-gate';
+
+/**
+ * TPDB asked us to slow down and kept asking. TPDB itself is up, so this
+ * isn't counted against the integration's health.
+ */
+export class TpdbRateLimitedError extends BadGatewayException {
+  constructor() {
+    super('TPDB is rate limiting requests; try again in a moment.');
+  }
+}
 import type { CatalogAdapter } from '../catalog/catalog-adapter.interface';
 import {
   StashdbAdapterBaseConfig,
@@ -60,6 +70,11 @@ export class TpdbAdapter implements CatalogAdapter {
   private static readonly DEFAULT_RATE_LIMIT_PAUSE_MS = 5_000;
   /** Asked to wait longer than this: the request fails rather than hang. */
   private static readonly MAX_RATE_LIMIT_PAUSE_MS = 30_000;
+  /**
+   * A health check is skipped when TPDB answered this recently: the check is
+   * one more request towards its rate limit and wouldn't tell us anything new.
+   */
+  private static readonly PROBE_FRESH_MS = 5 * 60_000;
   // Amateur/creator-platform names a user can choose to hide (see
   // AppSettings.hideAmateurNetworkResults) for scenes not already in their
   // library. Matched case-insensitively against the scene's network name,
@@ -72,6 +87,8 @@ export class TpdbAdapter implements CatalogAdapter {
    * popular lists) tripped its Cloudflare rate limit and came back empty.
    */
   private readonly gate = new RequestGate({ concurrency: 3, spacingMs: 120 });
+  /** When TPDB last answered a live request properly. */
+  private lastAnsweredAt = 0;
   /** Fresh 5 minutes; then served at once and refreshed behind, up to a day. */
   private readonly responses = new ProviderResponseCache({
     freshMs: 5 * 60_000,
@@ -93,6 +110,16 @@ export class TpdbAdapter implements CatalogAdapter {
     config: StashdbAdapterBaseConfig,
     trackRuntimeHealth: boolean,
   ): Promise<void> {
+    if (trackRuntimeHealth) {
+      // Rate limited right now: TPDB is up, and asking again only extends it.
+      if (this.gate.pausedFor() > 0) {
+        return;
+      }
+      if (Date.now() - this.lastAnsweredAt < TpdbAdapter.PROBE_FRESH_MS) {
+        await this.reportRuntimeSuccess();
+        return;
+      }
+    }
     await this.trackRuntimeHealth(
       () =>
         this.fetchJsonLive(
@@ -1204,6 +1231,10 @@ export class TpdbAdapter implements CatalogAdapter {
       throw new BadGatewayException('Failed to reach TPDB provider endpoint.');
     }
 
+    if (response.status === 429) {
+      throw new TpdbRateLimitedError();
+    }
+
     if (response.status === 401) {
       throw new BadGatewayException('TPDB rejected the configured API token.');
     }
@@ -1311,11 +1342,16 @@ export class TpdbAdapter implements CatalogAdapter {
       }
     }
 
+    if (response.status === 429) {
+      throw new TpdbRateLimitedError();
+    }
+
     if (response.status === 401) {
       throw new BadGatewayException('TPDB rejected the configured API token.');
     }
 
     if (response.status === 404) {
+      this.lastAnsweredAt = Date.now();
       throw new NotFoundException('TPDB resource not found.');
     }
 
@@ -1331,7 +1367,9 @@ export class TpdbAdapter implements CatalogAdapter {
 
     try {
       const body = await response.text();
-      return { value: JSON.parse(body) as unknown, bytes: body.length };
+      const value = JSON.parse(body) as unknown;
+      this.lastAnsweredAt = Date.now();
+      return { value, bytes: body.length };
     } catch (error) {
       this.logger.error(
         `TPDB returned invalid JSON for ${url}: ${this.errorMessage(error)}`,
@@ -1371,7 +1409,13 @@ export class TpdbAdapter implements CatalogAdapter {
       }
       return result;
     } catch (error) {
-      if (trackRuntimeHealth) {
+      // Rate limits and missing items come from a TPDB that's up and
+      // answering: neither means the integration is failing.
+      if (
+        trackRuntimeHealth &&
+        !(error instanceof TpdbRateLimitedError) &&
+        !(error instanceof NotFoundException)
+      ) {
         await this.reportRuntimeFailure(error);
       }
       throw error;
