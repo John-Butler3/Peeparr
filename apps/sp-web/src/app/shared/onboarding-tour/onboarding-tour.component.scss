@@ -1,0 +1,222 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  pointer-events: none;
+  font-family: var(--yt-font, inherit);
+}
+
+.tour {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+// The page dimmed; with a spot, the spot's own shadow does the dimming.
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 62%);
+  transition: background-color 240ms ease;
+}
+
+.scrim.with-spot {
+  background: transparent;
+}
+
+.spot {
+  position: absolute;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--yt-red, #ff0033) 85%, white),
+    0 0 0 6px color-mix(in srgb, var(--yt-red, #ff0033) 28%, transparent),
+    0 0 0 200vmax rgb(0 0 0 / 62%);
+  transition:
+    top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: glow 2.4s ease-in-out infinite;
+}
+
+@keyframes glow {
+  50% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--yt-red, #ff0033) 85%, white),
+      0 0 0 10px color-mix(in srgb, var(--yt-red, #ff0033) 16%, transparent),
+      0 0 0 200vmax rgb(0 0 0 / 62%);
+  }
+}
+
+.card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 20px 20px 16px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--app-bg, #0f0f0f) 82%, transparent);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+  color: var(--text-primary, #f1f1f1);
+  transition:
+    top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.card.centred {
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.settling .card {
+  opacity: 0;
+}
+
+.settling .card:not(.centred) {
+  transform: translateY(6px);
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: var(--yt-red, #ff0033);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--yt-red, #ff0033);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.text {
+  margin: 6px 0 0;
+  color: var(--text-muted, #aaa);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.centred .foot {
+  justify-content: center;
+}
+
+.dots {
+  display: flex;
+  gap: 4px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 22%);
+  transition:
+    width 240ms ease,
+    background-color 240ms ease;
+}
+
+.dots i.past {
+  background: rgb(255 255 255 / 50%);
+}
+
+.dots i.on {
+  width: 16px;
+  background: var(--yt-red, #ff0033);
+}
+
+.centred .dots {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.centred .actions {
+  margin: 0;
+}
+
+.actions button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text-muted, #aaa);
+}
+
+.ghost:hover {
+  background: rgb(255 255 255 / 8%);
+  color: var(--text-primary, #f1f1f1);
+}
+
+.primary {
+  background: var(--yt-red, #ff0033);
+  color: #fff;
+}
+
+.primary:hover {
+  filter: brightness(1.1);
+}
+
+.actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot,
+  .card {
+    transition: none;
+    animation: none;
+  }
+}

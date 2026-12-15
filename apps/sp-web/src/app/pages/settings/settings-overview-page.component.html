@@ -62,5 +62,23 @@
         </a>
       }
     </nav>
+
+    <div class="section-list">
+      <button
+        type="button"
+        class="section-row"
+        data-testid="settings-take-tour"
+        (click)="takeTour()"
+      >
+        <span class="section-icon" aria-hidden="true"><i class="pi pi-compass"></i></span>
+        <span class="section-text">
+          <span class="section-title">Take the tour</span>
+          <span class="section-desc"
+            >A quick walk through each page: browse, request, download and watch.</span
+          >
+        </span>
+        <i class="pi pi-angle-right section-chevron" aria-hidden="true"></i>
+      </button>
+    </div>
   }
 </section>

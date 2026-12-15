@@ -11,6 +11,8 @@ import { SetupService } from '../../core/api/setup.service';
 import { SetupStatusStore } from '../../core/api/setup-status.store';
 import { SetupStatusResponse, summarizeDegradedSetupState } from '../../core/api/setup.types';
 
+import { OnboardingTourService } from '../../shared/onboarding-tour/onboarding-tour.service';
+
 @Component({
   selector: 'app-settings-overview-page',
   imports: [Message, ProgressSpinner, RouterLink],
@@ -58,6 +60,7 @@ export class SettingsOverviewPageComponent implements OnInit {
   ];
 
   private readonly setupService = inject(SetupService);
+  private readonly onboardingTour = inject(OnboardingTourService);
   private readonly setupStatusStore = inject(SetupStatusStore);
   private readonly healthService = inject(HealthService);
 
@@ -121,6 +124,10 @@ export class SettingsOverviewPageComponent implements OnInit {
 
     return 'Every required integration is ready and the app is ready for normal use.';
   });
+
+  protected takeTour(): void {
+    this.onboardingTour.start();
+  }
 
   ngOnInit(): void {
     this.loadOverview();
