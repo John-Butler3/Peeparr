@@ -1,0 +1,544 @@
+<!doctype html>
+<!--
+  The ad, shot by shot: Peeparr's recordings (record.mjs) playing on 3D
+  phones and a laptop, short quick shots with a line of type each, then the
+  end card. window.render(t) draws the frame at t seconds; render3d.mjs steps
+  through it and saves every frame.
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  body { font-family: 'Inter Display', 'Inter', 'Noto Sans', sans-serif; color: #f5f5f7; -webkit-font-smoothing: antialiased; }
+  #bg { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 58%, #202024 0%, #0b0b0d 55%, #000 100%); }
+  canvas { position: absolute; inset: 0; }
+  .cap { position: absolute; left: 0; right: 0; padding: 0 150px; will-change: transform, opacity, filter; }
+  .cap { text-shadow: 0 6px 40px rgba(0,0,0,.65); }
+  .cap h1 { margin: 0; font-size: 104px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+  .cap p { margin: 18px 0 0; font-size: 40px; font-weight: 600; letter-spacing: -0.02em; color: #a1a1a6; }
+  .cap.small h1 { font-size: 84px; }
+  #shade { position: absolute; inset: 0; background: #000; opacity: 0; }
+  #end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; opacity: 0; }
+  #end .logo { width: 210px; height: 210px; }
+  #end .logo svg { width: 100%; height: 100%; }
+  #end h2 { margin: 26px 0 0; font-size: 132px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+  #end p { margin: 22px 0 0; font-size: 42px; font-weight: 600; letter-spacing: -0.02em; color: #a1a1a6; }
+  #end .url { margin-top: 44px; font-size: 30px; font-weight: 500; color: #6e6e73; letter-spacing: 0; }
+  .grad { background: linear-gradient(90deg, #ff2d55, #ff375f 40%, #ff6b3d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="caps"></div>
+<div id="shade"></div>
+<div id="end">
+  <div class="logo" id="logo"></div>
+  <h2>Peeparr</h2>
+  <p>Discover. Request. <span class="grad">Watch.</span></p>
+  <div class="url">Free and open source · Self-hosted · github.com/John-Butler3/Peeparr</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ---- Recordings -------------------------------------------------------------
+const rec = {};
+for (const name of ['desktop', 'phone']) {
+  const tl = await (await fetch(`rec/${name}/timeline.json`)).json();
+  const t0 = tl.steps[0].t;
+  rec[name] = {
+    name,
+    frames: tl.frames.map((f) => ({ t: f.t - t0, file: `rec/${name}/${f.file}` })),
+    taps: tl.taps.map((p) => ({ x: p.x, y: p.y, t: p.t - t0 })),
+    step: Object.fromEntries(tl.steps.map((s) => [s.id, s.t - t0])),
+    viewport: tl.viewport,
+    scale: tl.scale,
+  };
+}
+const images = new Map();
+function image(url) {
+  if (!images.has(url)) {
+    const img = new Image();
+    img.src = url;
+    images.set(url, img.decode().then(() => img));
+    if (images.size > 120) images.delete(images.keys().next().value);
+  }
+  return images.get(url);
+}
+function frameAt(r, t) {
+  let lo = 0, hi = r.frames.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (r.frames[mid].t <= t) lo = mid; else hi = mid - 1; }
+  return r.frames[lo];
+}
+
+// ---- Renderer and light -----------------------------------------------------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(1920, 1080, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.62;
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(-3, 5, 4);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xffd9e0, 1.6);
+rim.position.set(4, 2, -4);
+scene.add(rim);
+const camera = new THREE.PerspectiveCamera(30, 1920 / 1080, 0.01, 100);
+const ANISO = renderer.capabilities.getMaxAnisotropy();
+
+// ---- Shapes -------------------------------------------------------------------
+function rrect(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+  s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+  return s;
+}
+// A flat rounded rectangle, its texture filling it edge to edge.
+function plate(w, h, r, material) {
+  const g = new THREE.ShapeGeometry(rrect(w, h, r), 24);
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+  return new THREE.Mesh(g, material);
+}
+// A rounded slab w x h, d thick (centred), with softened edges.
+function slab(w, h, d, r, bevel, material) {
+  const g = new THREE.ExtrudeGeometry(rrect(w - 2 * bevel, h - 2 * bevel, Math.max(0.001, r - bevel)), {
+    depth: d - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 8, curveSegments: 32,
+  });
+  g.translate(0, 0, -(d - 2 * bevel) / 2);
+  return new THREE.Mesh(g, material);
+}
+
+// ---- A screen: a recording drawn into a canvas, with taps and a pointer -----
+class Screen {
+  constructor(kind) {
+    this.kind = kind;
+    this.canvas = document.createElement('canvas');
+    if (kind === 'phone') { this.canvas.width = 780; this.canvas.height = 1740; this.top = 80; }
+    else { this.canvas.width = 1280; this.canvas.height = 800; this.top = 0; }
+    this.ctx = this.canvas.getContext('2d');
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = ANISO;
+    this.material = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false });
+  }
+  async draw(src, t) {
+    const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
+    if (!src) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); this.texture.needsUpdate = true; return; }
+    const r = rec[src.dev];
+    const st = (r.step[src.step] ?? 0) + src.at + t * (src.rate ?? 1);
+    const img = await image(frameAt(r, st).file);
+    ctx.fillStyle = '#0f0f0f';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, 0, this.top, W, H - this.top);
+    const sx = W / r.viewport.width, sy = (H - this.top) / r.viewport.height;
+    if (this.kind === 'phone') this.statusBar();
+    // Taps: a ring that grows and fades.
+    for (const tap of r.taps) {
+      const age = st - tap.t;
+      if (age < 0 || age > 0.5) continue;
+      const k = age / 0.5;
+      ctx.beginPath();
+      ctx.arc(tap.x * sx, this.top + tap.y * sy, (16 + 34 * k) * (this.kind === 'phone' ? 2 : 1), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - k)})`;
+      ctx.fill();
+    }
+    if (this.kind === 'desktop') this.pointer(r, st, sx, sy);
+    this.texture.needsUpdate = true;
+  }
+  statusBar() {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#0f0f0f';
+    ctx.fillRect(0, 0, this.canvas.width, this.top);
+    ctx.fillStyle = '#fff';
+    ctx.font = '600 32px Inter, sans-serif';
+    ctx.fillText('9:41', 84, 56);
+    // Signal, wi-fi and battery, simply drawn.
+    for (let i = 0; i < 4; i++) ctx.fillRect(560 + i * 11, 54 - (i + 1) * 6, 7, (i + 1) * 6);
+    ctx.beginPath(); ctx.arc(628, 54, 22, -Math.PI * 0.78, -Math.PI * 0.22); ctx.lineTo(628, 54); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(660, 34, 50, 24, 7); ctx.stroke();
+    ctx.fillRect(664, 38, 36, 16); ctx.fillRect(712, 42, 3, 8);
+  }
+  pointer(r, st, sx, sy) {
+    // From each click to the next, moving in just before it lands.
+    let from = { x: 900, y: 520 }, at = from;
+    for (const tap of r.taps) {
+      if (tap.t <= st) { from = tap; at = tap; continue; }
+      const k = Math.min(1, Math.max(0, (st - (tap.t - 0.5)) / 0.34));
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      at = { x: from.x + (tap.x - from.x) * e, y: from.y + (tap.y - from.y) * e };
+      break;
+    }
+    const ctx = this.ctx, x = at.x * sx, y = at.y * sy;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1.15, 1.15);
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, 22); ctx.lineTo(5.5, 17); ctx.lineTo(9.5, 26); ctx.lineTo(13, 24.5); ctx.lineTo(9, 16); ctx.lineTo(16, 16); ctx.closePath();
+    ctx.fillStyle = '#000'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ---- Materials ---------------------------------------------------------------
+const titanium = new THREE.MeshPhysicalMaterial({ color: 0x8e8a86, metalness: 1, roughness: 0.27, clearcoat: 0.3 });
+const blackGlass = new THREE.MeshPhysicalMaterial({ color: 0x030303, metalness: 0, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03 });
+const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x77736f, metalness: 0.3, roughness: 0.55 });
+const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x05070a, metalness: 0.2, roughness: 0.05, clearcoat: 1 });
+const aluminium = new THREE.MeshPhysicalMaterial({ color: 0xaeb2b8, metalness: 1, roughness: 0.38 });
+const ink = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+// ---- Phone ----------------------------------------------------------------------
+const PW = 0.7, PSW = 0.655, PSH = PSW / (780 / 1740), PH = PSH + 0.05, PD = 0.08;
+function makePhone() {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
+  body.add(slab(PW, PH, PD, 0.115, 0.02, titanium));
+  const front = plate(PW - 0.014, PH - 0.014, 0.108, blackGlass);
+  front.position.z = PD / 2 + 0.0004;
+  body.add(front);
+  const screen = new Screen('phone');
+  const s = plate(PSW, PSH, 0.09, screen.material);
+  s.position.z = PD / 2 + 0.0008;
+  body.add(s);
+  const island = plate(0.2, 0.056, 0.028, ink);
+  island.position.set(0, PSH / 2 - 0.042, PD / 2 + 0.0012);
+  body.add(island);
+  const back = plate(PW - 0.014, PH - 0.014, 0.108, backGlass);
+  back.rotation.y = Math.PI;
+  back.position.z = -PD / 2 - 0.0004;
+  body.add(back);
+  // Camera block (on the back, top corner).
+  const cam = new THREE.Group();
+  cam.position.set(PW / 2 - 0.2, PH / 2 - 0.2, -PD / 2);
+  cam.add(Object.assign(slab(0.3, 0.3, 0.022, 0.075, 0.008, backGlass), {}));
+  for (const [x, y] of [[0.065, 0.065], [0.065, -0.065], [-0.065, 0]]) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.03, 40), titanium);
+    ring.rotation.x = Math.PI / 2; ring.position.set(x, y, -0.012);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.032, 40), lensGlass);
+    lens.rotation.x = Math.PI / 2; lens.position.set(x, y, -0.013);
+    cam.add(ring, lens);
+  }
+  body.add(cam);
+  // Buttons.
+  for (const [x, y, h] of [[-PW / 2, 0.38, 0.06], [-PW / 2, 0.24, 0.13], [-PW / 2, 0.08, 0.13], [PW / 2, 0.2, 0.2]]) {
+    const b = slab(0.012, h, 0.022, 0.006, 0.004, titanium);
+    b.rotation.y = Math.PI / 2; b.position.set(x + Math.sign(x) * 0.003, y, 0);
+    body.add(b);
+  }
+  scene.add(g);
+  return { group: g, screen, kind: 'phone', size: [PSW, PSH], screenZ: PD / 2 + 0.0008, screenY: 0, holder: body };
+}
+
+// ---- Laptop -------------------------------------------------------------------
+const LW = 3.0, LD = 2.08, LT = 0.06, LSW = 2.84, LSH = LSW / 1.6, LH = LSH + 0.2, LLT = 0.036;
+function keyboardTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 820;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b9bcc1'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#141416';
+  ctx.beginPath(); ctx.roundRect(40, 30, 1968, 760, 24); ctx.fill();
+  ctx.fillStyle = '#1e1f22';
+  const rows = [14, 14, 14, 13, 12, 11];
+  rows.forEach((n, i) => {
+    const y = 48 + i * 122, h = i === 0 ? 70 : 108;
+    const unit = (1932 - 12 * (n - 1)) / n;
+    for (let k = 0; k < n; k++) { ctx.beginPath(); ctx.roundRect(58 + k * (unit + 12), i === 0 ? 48 : y - 30, unit, h, 10); ctx.fill(); }
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
+  return t;
+}
+function makeLaptop() {
+  const g = new THREE.Group();
+  const base = slab(LW, LD, LT, 0.13, 0.022, aluminium);
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = LT / 2;
+  g.add(base);
+  const kb = plate(2.62, 1.05, 0.03, new THREE.MeshStandardMaterial({ map: keyboardTexture(), roughness: 0.6, metalness: 0.2 }));
+  kb.rotation.x = -Math.PI / 2; kb.position.set(0, LT + 0.0006, -LD / 2 + 0.68);
+  g.add(kb);
+  const pad = plate(1.2, 0.74, 0.05, new THREE.MeshPhysicalMaterial({ color: 0xb6b9be, metalness: 0.9, roughness: 0.22 }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(0, LT + 0.0006, LD / 2 - 0.5);
+  g.add(pad);
+  const hinge = new THREE.Group();
+  hinge.position.set(0, LT, -LD / 2 + 0.03);
+  g.add(hinge);
+  const lid = new THREE.Group();
+  hinge.add(lid);
+  const shell = slab(LW, LH, LLT, 0.13, 0.014, aluminium);
+  shell.position.set(0, LH / 2, -LLT / 2);
+  lid.add(shell);
+  const bezel = plate(LW - 0.03, LH - 0.03, 0.12, blackGlass);
+  bezel.position.set(0, LH / 2, 0.0006);
+  lid.add(bezel);
+  const screen = new Screen('desktop');
+  const s = plate(LSW, LSH, 0.02, screen.material);
+  const sy = 0.13 + LSH / 2;
+  s.position.set(0, sy, 0.0012);
+  lid.add(s);
+  scene.add(g);
+  return { group: g, lid: hinge, screen, kind: 'desktop', size: [LSW, LSH], screenZ: 0.0012, screenY: sy, holder: lid };
+}
+
+const laptop = makeLaptop();
+const phones = [makePhone(), makePhone(), makePhone()];
+const [P1, P2, P3] = phones;
+
+// ---- Helpers ------------------------------------------------------------------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const out = (k) => 1 - Math.pow(1 - k, 3);
+const outQuint = (k) => 1 - Math.pow(1 - k, 5);
+function place(d, pos, rot = [0, 0, 0]) {
+  d.group.visible = true;
+  d.group.position.set(...pos);
+  d.group.rotation.set(...rot, 'YXZ');
+}
+// The world position of a point on a device's screen (u, v from top-left).
+function screenPoint(d, u, v) {
+  d.group.updateMatrixWorld(true);
+  const p = new THREE.Vector3((u - 0.5) * d.size[0], d.screenY + (0.5 - v) * d.size[1], d.screenZ);
+  return p.applyMatrix4(d.holder.matrixWorld);
+}
+function screenNormal(d) {
+  d.group.updateMatrixWorld(true);
+  return new THREE.Vector3(0, 0, 1).transformDirection(d.holder.matrixWorld);
+}
+// Camera in front of a point on a screen: dist away, turned yaw/pitch off its normal.
+function frame(d, u, v, dist, yaw = 0, pitch = 0, fov = 30) {
+  const target = screenPoint(d, u, v);
+  const n = screenNormal(d);
+  const dir = n.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+  dir.applyAxisAngle(side, -pitch);
+  camera.fov = fov;
+  camera.position.copy(target).addScaledVector(dir, dist);
+  camera.lookAt(target);
+  camera.updateProjectionMatrix();
+}
+function look(pos, target, fov = 30) {
+  camera.fov = fov;
+  camera.position.set(...pos);
+  camera.lookAt(new THREE.Vector3(...target));
+  camera.updateProjectionMatrix();
+}
+const OPEN = -0.2, CLOSED = Math.PI / 2;
+
+// ---- The shots ------------------------------------------------------------------
+// src: which recording plays on a screen: from `at` seconds into a step, at `rate`.
+const S = (dev, step, at, rate = 1) => ({ dev, step, at, rate });
+const SHOTS = [
+  {
+    id: 'open', d: 3.0,
+    cap: { at: 1.5, title: 'Meet Peeparr.', y: 70 },
+    screens: { L: S('desktop', 'home', 0.2) },
+    pose(k) {
+      place(laptop, [0, -0.35, 0], [lerp(0, 0, k), lerp(0.5, 0.0, out(k)), 0]);
+      laptop.lid.rotation.x = lerp(CLOSED, OPEN, ease(clamp(k / 0.75)));
+      look(lerp3([0.4, 2.6, 5.9], [0, 1.35, 5.6], out(k)), lerp3([0, 0.3, 0], [0, 0.78, 0], out(k)));
+    },
+  },
+  {
+    id: 'pocket', d: 2.0,
+    cap: { at: 0.55, title: 'Your library.', sub: 'In your pocket.', x: 'left', y: 420 },
+    screens: { P1: S('phone', 'home', 1.6, 1.1) },
+    pose(k) {
+      place(P1, [0.75, 0, 0], [lerp(-0.08, 0.05, k), lerp(-Math.PI * 1.05, -0.38, outQuint(clamp(k / 0.8))), lerp(0.06, 0, k)]);
+      look([0, 0, lerp(4.6, 4.1, out(k))], [0, 0, 0]);
+    },
+  },
+  {
+    id: 'search', d: 2.0,
+    cap: { at: 0.35, title: 'Search as you type.', x: 'left', y: 860, small: true },
+    shift: [420, 0],
+    screens: { P1: S('phone', 'search', 0.35, 1.35) },
+    pose(k) {
+      place(P1, [0, 0, 0], [-0.05, 0.42, 0.04]);
+      frame(P1, 0.52, lerp(0.26, 0.32, ease(k)), lerp(1.85, 1.6, out(k)), lerp(0.42, 0.28, k), 0.06);
+    },
+  },
+  {
+    id: 'request', d: 2.0,
+    cap: { at: 0.3, title: 'Request in one tap.', x: 'left', y: 860, small: true },
+    shift: [330, -60],
+    screens: { L: S('desktop', 'request', 0.9, 1.25) },
+    pose(k) {
+      place(laptop, [0, 0, 0], [0, -0.55, 0]);
+      laptop.lid.rotation.x = OPEN;
+      frame(laptop, lerp(0.36, 0.4, k), 0.5, lerp(3.1, 2.8, out(k)), lerp(-0.5, -0.35, k), 0.12);
+    },
+  },
+  {
+    id: 'download', d: 2.5,
+    cap: { at: 0.35, title: 'Follow every download.', x: 'left', y: 860, small: true },
+    shift: [470, 0],
+    screens: { P1: S('phone', 'download', 1.6, 2.1) },
+    pose(k) {
+      place(P1, [0, 0, 0], [0.08, lerp(-0.5, -0.32, ease(k)), -0.03]);
+      frame(P1, 0.5, 0.45, lerp(2.95, 2.7, out(k)), lerp(-0.42, -0.3, k), 0.08);
+    },
+  },
+  {
+    id: 'library', d: 2.5,
+    cap: { at: 0.3, title: 'Straight into your library.', y: 70, small: true },
+    screens: { L: S('desktop', 'library', 4.3, 1.1), P1: S('phone', 'library', 2.4, 1.1) },
+    pose(k) {
+      place(laptop, [-0.45, -0.6, 0], [0, 0.22, 0]);
+      laptop.lid.rotation.x = OPEN;
+      place(P1, [1.55, 0.18, 0.95], [-0.03, -0.42, 0]);
+      look(lerp3([0.9, 1.35, 6.0], [0.6, 1.05, 5.3], ease(k)), [0.35, 0.25, 0]);
+    },
+  },
+  {
+    id: 'watch', d: 2.5,
+    cap: { at: 0.4, title: 'Press play.', y: 50 },
+    shift: [0, 110],
+    screens: { L: S('desktop', 'watch', 0.4, 1.1) },
+    pose(k) {
+      place(laptop, [0, 0, 0], [0, lerp(0.3, 0.08, ease(k)), 0]);
+      laptop.lid.rotation.x = OPEN;
+      frame(laptop, lerp(0.42, 0.36, k), lerp(0.45, 0.38, k), lerp(4.6, 3.05, ease(k)), lerp(0.35, 0.05, ease(k)), lerp(0.25, 0.04, ease(k)));
+    },
+  },
+  {
+    id: 'keep', d: 2.0,
+    cap: { at: 0.35, title: 'Pick up where', sub: 'you left off.', x: 'right', y: 380 },
+    shift: [-330, 0],
+    screens: { P1: S('phone', 'keep', 0.7, 1.1) },
+    pose(k) {
+      place(P1, [0, 0, 0], [-0.32, lerp(0.55, 0.35, ease(k)), 0.12]);
+      frame(P1, 0.5, 0.6, lerp(3.0, 2.7, out(k)), lerp(0.25, 0.12, k), lerp(0.35, 0.28, k));
+    },
+  },
+  {
+    id: 'discover', d: 2.5,
+    cap: { at: 0.4, title: 'Discover more.', y: 60, small: true },
+    shift: [0, 70],
+    screens: { P1: S('phone', 'explore', 0.0, 1.1), P2: S('phone', 'explore', 2.6, 1.0), P3: S('phone', 'home', 0.1, 1.0) },
+    pose(k) {
+      const e = out(k);
+      place(P2, [0, -0.2, 0.25], [0, lerp(0.15, -0.05, e), 0]);
+      place(P1, [lerp(-0.6, -0.95, e), -0.25, -0.15], [0, lerp(0.3, 0.42, e), 0.04]);
+      place(P3, [lerp(0.6, 0.95, e), -0.25, -0.15], [0, lerp(-0.3, -0.42, e), -0.04]);
+      look([lerp(-0.3, 0.25, ease(k)), 0.0, lerp(3.9, 3.55, e)], [0, -0.05, 0]);
+    },
+  },
+  {
+    id: 'end', d: 4.5,
+    screens: { L: S('desktop', 'home', 0.3, 1), P1: S('phone', 'watch', 0.4, 1) },
+    end: true,
+    pose(k) {
+      place(laptop, [-0.3, -0.75, 0], [0, 0.12, 0]);
+      laptop.lid.rotation.x = OPEN;
+      place(P1, [1.4, 0.02, 0.85], [-0.02, -0.3, 0]);
+      look(lerp3([0.4, 1.2, 5.0], [0.3, 1.0, 6.4], out(clamp(k * 1.4))), [0.25, 0.1, 0]);
+    },
+  },
+];
+// Every cut lands on a beat of the soundtrack (120 bpm: a beat each 0.5 s).
+let acc = 0;
+for (const s of SHOTS) { s.t0 = acc; acc += s.d; }
+window.TOTAL = acc;
+
+// What the soundtrack follows (soundtrack.py): the cuts, every tap or click
+// on a screen in view, and the keys typed into search.
+const cues = { total: acc, cuts: SHOTS.map((s) => s.t0), taps: [], keys: [], logo: 0 };
+for (const s of SHOTS) {
+  for (const src of Object.values(s.screens)) {
+    const r = rec[src.dev];
+    const start = (r.step[src.step] ?? 0) + src.at;
+    for (const tap of r.taps) {
+      const at = (tap.t - start) / (src.rate ?? 1);
+      if (at < 0.05 || at > s.d - 0.05) continue;
+      cues.taps.push(+(s.t0 + at).toFixed(3));
+    }
+    // Search: 'lake' is typed just after the search box is opened.
+    if (s.id === 'search') {
+      const open = r.taps.find((tap) => tap.t >= r.step.search);
+      for (let k = 0; open && k < 4; k++) {
+        const at = (open.t + 0.42 + k * 0.115 - start) / (src.rate ?? 1);
+        if (at >= 0 && at <= s.d) cues.keys.push(+(s.t0 + at).toFixed(3));
+      }
+    }
+  }
+  if (s.end) cues.logo = +(s.t0 + 1.75).toFixed(3);
+}
+cues.taps = [...new Set(cues.taps)].sort((a, b) => a - b);
+window.CUES = cues;
+
+// ---- Captions -----------------------------------------------------------------
+const caps = document.getElementById('caps');
+for (const s of SHOTS) {
+  if (!s.cap) continue;
+  const el = document.createElement('div');
+  el.className = 'cap' + (s.cap.small ? ' small' : '');
+  el.style.top = `${s.cap.y}px`;
+  el.style.textAlign = s.cap.x ?? 'center';
+  el.innerHTML = `<h1>${s.cap.title}</h1>${s.cap.sub ? `<p>${s.cap.sub}</p>` : ''}`;
+  caps.appendChild(el);
+  s.capEl = el;
+}
+document.getElementById('logo').innerHTML = await (await fetch('logo.svg')).text();
+
+// ---- Render ---------------------------------------------------------------------
+const devices = { L: laptop, P1, P2, P3 };
+window.render = async (t) => {
+  const shot = SHOTS.findLast((s) => t >= s.t0) ?? SHOTS[0];
+  const lt = t - shot.t0, k = clamp(lt / shot.d);
+  for (const d of Object.values(devices)) d.group.visible = false;
+  const [dx, dy] = shot.shift ?? [0, 0];
+  if (dx || dy) camera.setViewOffset(1920, 1080, -dx, -dy, 1920, 1080);
+  else camera.clearViewOffset();
+  shot.pose(k);
+  camera.updateProjectionMatrix();
+  await Promise.all(Object.entries(shot.screens).map(([id, src]) => devices[id].screen.draw(src, lt)));
+  for (const s of SHOTS) {
+    if (!s.capEl) continue;
+    const on = s === shot ? clamp((lt - s.cap.at) / 0.42) : 0;
+    const off = s === shot ? clamp((s.d - lt) / 0.16) : 0;
+    const e = out(on);
+    s.capEl.style.opacity = String(Math.min(e, off));
+    s.capEl.style.transform = `translateY(${(1 - e) * 36}px) scale(${lerp(0.97, 1, e)})`;
+    s.capEl.style.filter = `blur(${(1 - e) * 10}px)`;
+  }
+  // End card: the devices dim and the logo comes up.
+  const endK = shot.end ? clamp((lt - 1.5) / 0.7) : 0;
+  document.getElementById('shade').style.opacity = String(0.86 * ease(endK));
+  const card = document.getElementById('end');
+  const ck = shot.end ? clamp((lt - 1.75) / 0.6) : 0;
+  card.style.opacity = String(out(ck));
+  card.style.transform = `scale(${lerp(1.06, 1, out(ck))})`;
+  card.style.filter = `blur(${(1 - out(ck)) * 12}px)`;
+  // A quick fade in from black at the start, and out at the end.
+  const fade = Math.max(clamp(1 - t / 0.35), clamp((t - (window.TOTAL - 0.5)) / 0.5));
+  document.getElementById('bg').style.opacity = '1';
+  canvas.style.opacity = String(1 - fade);
+  renderer.render(scene, camera);
+};
+window.ready = true;
+</script>
+</body>
+</html>
