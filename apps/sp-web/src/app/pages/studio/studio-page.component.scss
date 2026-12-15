@@ -166,14 +166,21 @@ ul {
 }
 
 @media (max-width: 700px) {
+  // Two across on a small tablet or an unfolded iPhone Duo, one on a phone.
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.65rem;
   }
 
   .child-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
   }
 }
 

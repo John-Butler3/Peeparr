@@ -244,7 +244,7 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
    */
   private readonly landscapeQuery =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (hover: none)')
+      ? window.matchMedia('(orientation: landscape) and (max-height: 700px) and (hover: none)')
       : null;
   private readonly onTurn = (): void => {
     if (this.phoneSideways()) {
@@ -267,14 +267,18 @@ export class InlinePlayerComponent implements OnChanges, OnDestroy {
     return source;
   }
 
-  /** A phone (a touch screen, small), held sideways. */
+  /**
+   * A phone (a touch screen, small), held sideways. Up to 700 points across
+   * the short side, so an unfolded iPhone Duo (669) counts, but not an iPad
+   * (744 and up).
+   */
   private phoneSideways(): boolean {
     const type = typeof screen !== 'undefined' ? screen.orientation?.type : undefined;
     if (!type) {
       return this.landscapeQuery?.matches ?? false;
     }
     const touch = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
-    return type.startsWith('landscape') && touch && Math.min(screen.width, screen.height) <= 600;
+    return type.startsWith('landscape') && touch && Math.min(screen.width, screen.height) <= 700;
   }
 
   private toFullscreen(): void {

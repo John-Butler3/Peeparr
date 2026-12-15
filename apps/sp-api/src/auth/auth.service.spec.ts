@@ -24,6 +24,7 @@ interface AdminUserRecord {
   passwordHash: string;
   sessionVersion: number;
   lockOnClose?: boolean;
+  tourSeenAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -443,6 +444,33 @@ describe('AuthService', () => {
     expect(adminSessions).toHaveLength(0);
   });
 
+  it('remembers the walkthrough was shown, for every device', async () => {
+    adminUsers.push(
+      await createAdminUser('local-admin', 'correct-password-123'),
+    );
+    await service.login(
+      { username: 'local-admin', password: 'correct-password-123' },
+      createRequest(),
+      createResponse(),
+    );
+    sessionCookieService.readSessionId.mockReturnValue(adminSessions[0].id);
+    const signedIn = () => createRequest({ cookie: 'peeparr_session=signed' });
+
+    await expect(
+      service.getStatus(signedIn(), createResponse()),
+    ).resolves.toEqual(expect.objectContaining({ tourSeen: false }));
+
+    await service.markTourSeen(signedIn(), createResponse());
+    const first = adminUsers[0].tourSeenAt;
+    expect(first).toBeInstanceOf(Date);
+    await service.markTourSeen(signedIn(), createResponse());
+    expect(adminUsers[0].tourSeenAt).toBe(first);
+
+    await expect(
+      service.getStatus(signedIn(), createResponse()),
+    ).resolves.toEqual(expect.objectContaining({ tourSeen: true }));
+  });
+
   it('locks at once when the app turns out to have been closed', async () => {
     adminUsers.push({
       ...(await createAdminUser('local-admin', 'correct-password-123')),
@@ -537,6 +565,16 @@ describe('AuthService', () => {
           user.updatedAt = new Date();
           return user;
         }),
+        updateMany: jest.fn(async ({ where, data }) => {
+          const users = adminUsers.filter(
+            (candidate) =>
+              candidate.id === where.id &&
+              (!('tourSeenAt' in where) ||
+                (candidate.tourSeenAt ?? null) === where.tourSeenAt),
+          );
+          users.forEach((user) => (user.tourSeenAt = data.tourSeenAt));
+          return { count: users.length };
+        }),
       },
       adminSession: {
         create: jest.fn(async ({ data }) => {
@@ -568,6 +606,7 @@ describe('AuthService', () => {
               normalizedUsername: user.normalizedUsername,
               sessionVersion: user.sessionVersion,
               lockOnClose: user.lockOnClose ?? false,
+              tourSeenAt: user.tourSeenAt ?? null,
             },
           };
         }),

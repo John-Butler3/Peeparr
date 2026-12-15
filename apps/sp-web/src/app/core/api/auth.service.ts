@@ -70,6 +70,18 @@ export class AuthService {
     );
   }
 
+  /** The first-run walkthrough has been shown, so it never starts by itself again. */
+  markTourSeen(): Observable<void> {
+    return this.http.post<void>('/api/auth/tour-seen', {}).pipe(
+      tap(() => {
+        const status = this.authStateStore.status();
+        if (status) {
+          this.authStateStore.sync({ ...status, tourSeen: true });
+        }
+      }),
+    );
+  }
+
   changePassword(payload: ChangePasswordPayload): Observable<void> {
     return this.http.post<void>('/api/auth/change-password', payload);
   }

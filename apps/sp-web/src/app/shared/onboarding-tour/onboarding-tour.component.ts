@@ -197,13 +197,15 @@ export class OnboardingTourComponent {
 
     const cardHeight = this.cardRef?.nativeElement.offsetHeight ?? 220;
     if (vw < NARROW) {
-      // Phones: across the bottom, or the top when the part is down there.
+      // Phones: across the bottom, or the top when the part is down there
+      // (centred, not stretched, on a wider one like an unfolded iPhone Duo).
       const lower = spot.top + spot.height / 2 > vh / 2;
+      const phoneWidth = Math.min(vw - 24, 460);
       this.place.set({
         top: lower ? 12 : null,
         bottom: lower ? null : 12,
-        left: 12,
-        width: vw - 24,
+        left: Math.round((vw - phoneWidth) / 2),
+        width: phoneWidth,
       });
       return;
     }

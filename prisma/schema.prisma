@@ -24,6 +24,8 @@ model AdminUser {
   sessionVersion     Int            @default(1)
   /// Sign out when the app is closed (left for longer than the grace time).
   lockOnClose        Boolean        @default(false)
+  /// When the first-run walkthrough was shown, so it only ever shows once.
+  tourSeenAt         DateTime?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   sessions           AdminSession[]

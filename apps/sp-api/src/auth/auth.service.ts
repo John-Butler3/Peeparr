@@ -46,12 +46,16 @@ export class AuthService {
     if (authContext.authenticated && authContext.sessionId) {
       const session = await this.prisma.adminSession.findUnique({
         where: { id: authContext.sessionId },
-        select: { lockAt: true, user: { select: { lockOnClose: true } } },
+        select: {
+          lockAt: true,
+          user: { select: { lockOnClose: true, tourSeenAt: true } },
+        },
       });
       return {
         ...status,
         lockOnClose: session?.user?.lockOnClose ?? false,
         lockPending: Boolean(session?.lockAt),
+        tourSeen: Boolean(session?.user?.tourSeenAt),
       };
     }
     if (authContext.bootstrapRequired) {
@@ -296,6 +300,18 @@ export class AuthService {
       data: { lockOnClose: enabled },
     });
     return { lockOnClose: enabled };
+  }
+
+  /** The walkthrough has been shown: it won't start by itself again, on any device. */
+  async markTourSeen(request: Request, response: Response): Promise<void> {
+    const authContext = await this.requireAuthenticatedRequest(
+      request,
+      response,
+    );
+    await this.prisma.adminUser.updateMany({
+      where: { id: authContext.user.id, tourSeenAt: null },
+      data: { tourSeenAt: new Date() },
+    });
   }
 
   async requestPasswordReset(): Promise<void> {

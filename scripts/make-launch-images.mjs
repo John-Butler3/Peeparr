@@ -11,6 +11,8 @@ import sharp from "sharp";
 
 // [CSS width, CSS height, pixel ratio]
 const SCREENS = [
+  [466, 678, 3], // iPhone Duo, outer screen
+  [669, 951, 3], // iPhone Duo, inner screen (unfolded)
   [440, 956, 3], // iPhone 16/17 Pro Max
   [402, 874, 3], // iPhone 16/17 Pro, 17
   [420, 912, 3], // iPhone Air

@@ -1026,8 +1026,9 @@ html:has(.masthead.is-hidden) .status-glass {
 // over the page and its bars; turned back upright, it's back in the page.
 // iOS only lets a page open its own full-screen player straight from a
 // tap, so turning the phone does it this way instead. (!important: the
-// watch page pins and shrinks the player with its own transforms.)
-@media (orientation: landscape) and (max-height: 500px) and (hover: none) {
+// watch page pins and shrinks the player with its own transforms.) Up to
+// 700px tall, for an unfolded iPhone Duo (669) too, though not an iPad.
+@media (orientation: landscape) and (max-height: 700px) and (hover: none) {
   .watch-media:has(.inline-player.is-playing) {
     position: fixed !important;
     inset: 0 !important;

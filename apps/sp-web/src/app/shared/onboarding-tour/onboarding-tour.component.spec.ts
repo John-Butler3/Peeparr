@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthService } from '../../core/api/auth.service';
 import { OnboardingTourComponent } from './onboarding-tour.component';
 import { OnboardingTourService, TOUR_STORAGE_KEY } from './onboarding-tour.service';
 
@@ -16,11 +18,18 @@ class PageStub {}
 describe('OnboardingTourComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  async function render() {
+  async function render(tourSeen = false) {
     localStorage.removeItem(TOUR_STORAGE_KEY);
+    const auth = {
+      refreshStatus: vi.fn(() =>
+        of({ bootstrapRequired: false, authenticated: true, username: 'admin', tourSeen }),
+      ),
+      markTourSeen: vi.fn(() => of(undefined)),
+    };
     await TestBed.configureTestingModule({
       imports: [OnboardingTourComponent],
       providers: [
+        { provide: AuthService, useValue: auth },
         provideRouter([
           { path: 'home', component: HomeStub },
           { path: '**', component: PageStub },
@@ -30,17 +39,19 @@ describe('OnboardingTourComponent', () => {
     const fixture = TestBed.createComponent(OnboardingTourComponent);
     fixture.detectChanges();
     return {
+      auth,
       fixture,
       tour: TestBed.inject(OnboardingTourService),
       element: fixture.nativeElement as HTMLElement,
     };
   }
 
-  it('starts once on first use, and not again after it is skipped', async () => {
-    const { fixture, tour, element } = await render();
+  it('starts once ever, counting as seen as soon as it opens', async () => {
+    const { auth, fixture, tour, element } = await render();
 
     tour.maybeAutoStart();
     fixture.detectChanges();
+    expect(auth.markTourSeen).toHaveBeenCalledTimes(1);
     expect(element.querySelector('#tour-title')?.textContent).toContain('Welcome to Peeparr');
     expect(element.textContent).toContain('Skip tour');
 
@@ -51,6 +62,17 @@ describe('OnboardingTourComponent', () => {
 
     tour.maybeAutoStart();
     expect(tour.active()).toBe(false);
+    expect(auth.refreshStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start when it was already shown on another device', async () => {
+    const { auth, tour } = await render(true);
+
+    tour.maybeAutoStart();
+
+    expect(tour.active()).toBe(false);
+    expect(auth.markTourSeen).not.toHaveBeenCalled();
+    expect(localStorage.getItem(TOUR_STORAGE_KEY)).toBe('seen');
   });
 
   it('walks to each page in turn, Escape skipping it', async () => {
