@@ -170,6 +170,15 @@ app-settings-page .section-row {
   transition: background-color var(--motion-quick) var(--yt-ease, ease);
 }
 
+app-settings-page button.section-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 app-settings-page .section-row + .section-row {
   border-top: 1px solid var(--border-subtle);
 }

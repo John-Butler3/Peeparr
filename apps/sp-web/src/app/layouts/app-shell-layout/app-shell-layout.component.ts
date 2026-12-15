@@ -27,6 +27,8 @@ import { summarizeDegradedSetupState } from '../../core/api/setup.types';
 import { ThemeService } from '../../core/theme/theme.service';
 import { BrandMarkComponent } from '../../shared/brand-mark/brand-mark.component';
 import { AppSplashComponent } from '../../shared/app-splash/app-splash.component';
+import { OnboardingTourComponent } from '../../shared/onboarding-tour/onboarding-tour.component';
+import { OnboardingTourService } from '../../shared/onboarding-tour/onboarding-tour.service';
 import { EdgeSwipeBackComponent } from '../../shared/edge-swipe-back/edge-swipe-back.component';
 import { SwipeToCloseDirective } from '../../shared/swipe-to-close/swipe-to-close.directive';
 import { SearchSuggestComponent } from '../../shared/search-suggest/search-suggest.component';
@@ -158,6 +160,7 @@ const MOBILE_SECONDARY_NAV_ITEMS: readonly ShellNavItem[] = [
     RouterOutlet,
     BrandMarkComponent,
     AppSplashComponent,
+    OnboardingTourComponent,
   ],
   templateUrl: './app-shell-layout.component.html',
   styleUrl: './app-shell-layout.component.scss',
@@ -178,6 +181,7 @@ export class AppShellLayoutComponent implements OnInit, OnDestroy {
   /** Near the top of the page the bars always show. */
   private static readonly BARS_TOP_ZONE_PX = 56;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly onboardingTour = inject(OnboardingTourService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly setupService = inject(SetupService);
@@ -307,6 +311,9 @@ export class AppShellLayoutComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.appLock.start();
+    // The first-run tour, once the splash has gone.
+    const tourTimer = setTimeout(() => this.onboardingTour.maybeAutoStart(), 1600);
+    this.destroyRef.onDestroy(() => clearTimeout(tourTimer));
     this.runtimeHealthService.ensureStarted();
     this.currentUrl.set(this.normalizeUrl(this.router.url));
 

@@ -8,6 +8,14 @@ const ANGULAR_TESTBED_SETUP = Symbol.for('sp-web.angular-testbed-setup');
 const globalState = globalThis as typeof globalThis & Record<symbol, boolean | undefined>;
 
 beforeEach(getCleanupHook(false));
+// The first-run tour stays out of the way of other tests (its own spec clears this).
+beforeEach(() => {
+  try {
+    localStorage.setItem('peeparr.tour', 'test');
+  } catch {
+    // No storage in this environment.
+  }
+});
 afterEach(getCleanupHook(true));
 
 if (!globalState[ANGULAR_TESTBED_SETUP]) {
@@ -16,12 +24,8 @@ if (!globalState[ANGULAR_TESTBED_SETUP]) {
   @NgModule({})
   class TestModule {}
 
-  getTestBed().initTestEnvironment(
-    [BrowserTestingModule, TestModule],
-    platformBrowserTesting(),
-    {
-      errorOnUnknownElements: true,
-      errorOnUnknownProperties: true,
-    },
-  );
+  getTestBed().initTestEnvironment([BrowserTestingModule, TestModule], platformBrowserTesting(), {
+    errorOnUnknownElements: true,
+    errorOnUnknownProperties: true,
+  });
 }

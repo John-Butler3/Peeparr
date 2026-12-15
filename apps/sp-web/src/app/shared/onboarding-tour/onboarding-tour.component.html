@@ -1,0 +1,65 @@
+@if (tour.step(); as step) {
+  <div class="tour" [class.settling]="settling()" data-testid="onboarding-tour">
+    <!-- Clicks on the dimmed page do nothing while the tour is open. -->
+    <div class="scrim" [class.with-spot]="!!spot()" aria-hidden="true"></div>
+    @if (spot(); as s) {
+      <div
+        class="spot"
+        aria-hidden="true"
+        [style.top.px]="s.top"
+        [style.left.px]="s.left"
+        [style.width.px]="s.width"
+        [style.height.px]="s.height"
+      ></div>
+    }
+
+    <section
+      #card
+      class="card"
+      [class.centred]="!place()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tour-title"
+      aria-describedby="tour-text"
+      [style.top.px]="place()?.top ?? null"
+      [style.bottom.px]="place()?.bottom ?? null"
+      [style.left.px]="place()?.left ?? null"
+      [style.width.px]="place()?.width ?? null"
+    >
+      @if (tour.isFirst()) {
+        <span class="badge" aria-hidden="true"><i class="pi pi-compass"></i></span>
+      }
+      @if (step.eyebrow) {
+        <p class="eyebrow">{{ step.eyebrow }}</p>
+      }
+      <h2 id="tour-title">{{ step.title }}</h2>
+      <p id="tour-text" class="text">{{ step.text }}</p>
+
+      <div class="foot">
+        <span class="dots" aria-hidden="true">
+          @for (s of tour.steps(); track s.id; let i = $index) {
+            <i [class.on]="i === tour.index()" [class.past]="i < tour.index()"></i>
+          }
+        </span>
+        <span class="sr-only">Step {{ tour.index() + 1 }} of {{ tour.steps().length }}</span>
+
+        <div class="actions">
+          @if (tour.isLast()) {
+            <button type="button" class="ghost" (click)="finish()">Done</button>
+            <button type="button" class="primary" (click)="finish('/scenes')">Browse scenes</button>
+          } @else {
+            <button type="button" class="ghost" data-testid="tour-skip" (click)="tour.skip()">
+              {{ tour.isFirst() ? 'Skip tour' : 'Skip' }}
+            </button>
+            @if (!tour.isFirst()) {
+              <button type="button" class="ghost" (click)="back()">Back</button>
+            }
+            <button type="button" class="primary" data-testid="tour-next" (click)="next()">
+              {{ tour.isFirst() ? 'Show me around' : 'Next' }}
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+}
