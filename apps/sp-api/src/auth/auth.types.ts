@@ -26,6 +26,8 @@ export interface AuthStatusResponse {
   lockOnClose?: boolean;
   /** Signed in: the app was left and the session will end unless it resumes. */
   lockPending?: boolean;
+  /** Signed in: the first-run walkthrough has already been shown. */
+  tourSeen?: boolean;
 }
 
 export type AuthenticatedRequest = Request & {

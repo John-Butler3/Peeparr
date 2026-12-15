@@ -96,6 +96,15 @@ export class AuthController {
     return this.authService.setLockOnClose(request, response, dto.enabled);
   }
 
+  @Post('tour-seen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  markTourSeen(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    return this.authService.markTourSeen(request, response);
+  }
+
   @Post('change-password')
   changePassword(
     @Body() dto: ChangePasswordDto,

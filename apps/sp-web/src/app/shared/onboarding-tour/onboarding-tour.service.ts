@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AuthService } from '../../core/api/auth.service';
 
 /** One stop on the tour: a page, the part of it to point at, and what to say. */
 export interface TourStep {
@@ -121,12 +122,14 @@ export const TOUR_STEPS: TourStep[] = [
 ];
 
 /**
- * The first-run walk through the app. It starts by itself once (unless it's
- * been finished or skipped on this device), and again from Settings.
+ * The first-run walk through the app. It starts by itself only once ever, for
+ * the account (remembered on the server, so not again on another device or
+ * session), and from Settings whenever it's wanted.
  */
 @Injectable({ providedIn: 'root' })
 export class OnboardingTourService {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   readonly steps = signal<TourStep[]>(TOUR_STEPS);
   readonly active = signal(false);
@@ -135,7 +138,7 @@ export class OnboardingTourService {
   readonly isFirst = computed(() => this.index() === 0);
   readonly isLast = computed(() => this.index() === this.steps().length - 1);
 
-  /** Whether it has been finished or skipped on this device. */
+  /** Whether it has been shown on this device (a quick check before asking the server). */
   seen(): boolean {
     try {
       return !!localStorage.getItem(TOUR_STORAGE_KEY);
@@ -144,13 +147,37 @@ export class OnboardingTourService {
     }
   }
 
-  /** Starts the tour the first time the app is used here. */
+  /**
+   * Starts the tour the very first time the app is used. It counts as seen as
+   * soon as it opens, so closing the app part-way through won't bring it back.
+   */
   maybeAutoStart(): void {
     // Not for automated browsers (tests, the recorded demo).
     if (this.seen() || (typeof navigator !== 'undefined' && navigator.webdriver)) {
       return;
     }
-    this.start();
+    // Ask the server, as it may have been shown on another device already.
+    this.auth.refreshStatus().subscribe({
+      next: (status) => {
+        if (!status.authenticated) {
+          return;
+        }
+        this.remember('seen');
+        if (status.tourSeen === false) {
+          this.auth.markTourSeen().subscribe({ error: () => undefined });
+          this.start();
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  private remember(how: string): void {
+    try {
+      localStorage.setItem(TOUR_STORAGE_KEY, how);
+    } catch {
+      // Private mode: the server still remembers.
+    }
   }
 
   start(): void {
@@ -185,11 +212,7 @@ export class OnboardingTourService {
   /** Ends the tour; `then` opens a page after it (e.g. Scenes, to start browsing). */
   finish(how: 'done' | 'skipped', then?: string): void {
     this.active.set(false);
-    try {
-      localStorage.setItem(TOUR_STORAGE_KEY, how);
-    } catch {
-      // Private mode: it may show again next time.
-    }
+    this.remember(how);
     if (then) {
       void this.router.navigateByUrl(then);
     }
