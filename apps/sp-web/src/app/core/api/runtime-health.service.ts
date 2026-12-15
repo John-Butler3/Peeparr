@@ -6,6 +6,7 @@ import {
   Subscription,
   catchError,
   exhaustMap,
+  filter,
   finalize,
   merge,
   of,
@@ -60,7 +61,11 @@ export class RuntimeHealthService {
     this.pollSubscription = merge(
       of(void 0),
       this.refreshRequests,
-      timer(RuntimeHealthService.POLL_INTERVAL_MS, RuntimeHealthService.POLL_INTERVAL_MS),
+      // Not while the tab is in the background: each check is a request to
+      // every integration (ThePornDB rate-limits them).
+      timer(RuntimeHealthService.POLL_INTERVAL_MS, RuntimeHealthService.POLL_INTERVAL_MS).pipe(
+        filter(() => typeof document === 'undefined' || document.visibilityState !== 'hidden'),
+      ),
     )
       .pipe(exhaustMap(() => this.refreshStatus().pipe(catchError(() => of(null)))))
       .subscribe();
