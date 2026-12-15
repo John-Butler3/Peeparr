@@ -104,8 +104,10 @@ async function run(name) {
   await new Promise((r) => srv.listen(0, r));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const phone = name === 'phone';
-  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium-browser', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars'] });
   const ctx = await browser.newContext(DEVICES[name]);
+  // No first-run tour in the recording.
+  await ctx.addInitScript(() => localStorage.setItem('peeparr.tour', 'done'));
   const pg = await ctx.newPage();
   pg.on('pageerror', (e) => console.log(name, 'PAGE ERROR', e.message));
   const dir = path.join(OUT, name);
