@@ -73,6 +73,8 @@ import {
   styleUrl: './home-page.component.scss',
 })
 export class HomePageComponent implements OnInit, OnDestroy {
+  /** How many of the suggestions the row shows at once. */
+  private static readonly SUGGESTED_SHOWN = 24;
   private readonly discoverService = inject(DiscoverService);
   private readonly sceneQuickRequestService = inject(SceneQuickRequestService);
   private readonly homeService = inject(HomeService);
@@ -93,6 +95,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private favoriteReleasesSubscription: Subscription | null = null;
   private suggestedSubscription: Subscription | null = null;
   private favoritesChangedSubscription: Subscription | null = null;
+  /** Everything suggested, best first; the row shows a fresh pick of it. */
+  private suggestedPool: SuggestedSceneItem[] = [];
 
   @ViewChildren('railViewport')
   private railViewports?: QueryList<ElementRef<HTMLDivElement>>;
@@ -341,6 +345,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
     if (Date.now() - this.lastRefreshAt > HomePageComponent.RESUME_REFRESH_AFTER_MS) {
       this.refreshLibraryRows();
     }
+    // A different pick of "More like your favourites" each time back.
+    this.loadSuggested(true);
     this.pageFade.holdReveal(
       Promise.race([
         fresh,
@@ -503,8 +509,14 @@ export class HomePageComponent implements OnInit, OnDestroy {
       .subscribe((response) => this.setIfChanged(this.recentlyAddedItems, response.items));
   }
 
-  /** "More like your favourites" (from favourite scenes and performers). */
-  protected loadSuggested(): void {
+  /**
+   * "More like your favourites" (from favourite scenes and performers). The
+   * server gives the best few dozen; the row shows a random pick of them,
+   * the best likelier and nearer the front. Picked again on each return to
+   * Home (repick) and when what's suggested changes; a refresh that finds the
+   * same suggestions leaves the row alone.
+   */
+  protected loadSuggested(repick = false): void {
     if (!this.favoritesChangedSubscription) {
       // A heart changes what's suggested.
       this.favoritesChangedSubscription = this.favoriteScenes.changed.subscribe(() =>
@@ -516,12 +528,18 @@ export class HomePageComponent implements OnInit, OnDestroy {
       .getSuggested()
       .pipe(catchError(() => of(null)))
       .subscribe((response) => {
-        const next = response?.items ?? [];
-        // Only replaced when it changed, so a refresh doesn't redraw the row.
-        const current = this.suggestedItems();
-        if (current.length !== next.length || current.some((item, i) => item.id !== next[i].id)) {
-          this.suggestedItems.set(next);
+        if (!response) {
+          return;
         }
+        const pool = response.items;
+        const same =
+          pool.length === this.suggestedPool.length &&
+          pool.every((item, i) => item.id === this.suggestedPool[i].id);
+        this.suggestedPool = pool;
+        if (same && !repick && this.suggestedItems().length > 0) {
+          return;
+        }
+        this.suggestedItems.set(pickSuggestions(pool, HomePageComponent.SUGGESTED_SHOWN));
       });
   }
 
@@ -701,4 +719,17 @@ export class HomePageComponent implements OnInit, OnDestroy {
       )?.nativeElement ?? null
     );
   }
+}
+
+/**
+ * A weighted random pick of `count` from `pool` (best first), in a random
+ * order that still leans to the best: each gets a key random^(1/weight),
+ * weight falling with rank, and the highest keys win (Efraimidis-Spirakis).
+ */
+export function pickSuggestions<T>(pool: readonly T[], count: number, random = Math.random): T[] {
+  return pool
+    .map((item, rank) => ({ item, key: Math.pow(random(), rank / 8 + 1) }))
+    .sort((a, b) => b.key - a.key)
+    .slice(0, count)
+    .map(({ item }) => item);
 }
