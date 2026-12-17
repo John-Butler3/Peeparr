@@ -2,9 +2,7 @@
   <header class="page-head app-page-header">
     <div class="page-copy app-page-header__copy">
       <h1>Acquisition</h1>
-      <p class="app-page-lede">
-        Track requested scenes through Whisparr and into your Stash library.
-      </p>
+      <p class="app-page-lede">What's downloading, then everything you've asked for.</p>
     </div>
   </header>
 
@@ -30,6 +28,9 @@
     </section>
   }
 
+  <!-- Download status first: what's coming in right now. -->
+  <app-download-queue [returnTo]="currentRouteUrl()" />
+
   @if (loading()) {
     <div class="app-blocking-loader" role="status" aria-live="polite">
       <p-progressspinner
@@ -45,24 +46,31 @@
       <button type="button" class="secondary-action" (click)="retryInitialLoad()">Retry</button>
     </section>
   } @else {
-    <section class="summary-shell" aria-label="Acquisition summary">
-      @for (card of summaryCards(); track card.lifecycle) {
-        <button
-          type="button"
-          class="summary-card"
-          [class.is-active]="selectedLifecycle() === card.lifecycle"
-          [attr.data-tone]="card.tone"
-          [attr.data-testid]="'summary-card-' + card.lifecycle"
-          (click)="selectLifecycle(card.lifecycle)"
-        >
-          <span class="summary-card-label">{{ card.label }}</span>
-          <strong class="summary-card-count">{{ card.count }}</strong>
-          <p class="summary-card-copy">{{ card.description }}</p>
-        </button>
-      }
-    </section>
-
-    <app-download-queue [returnTo]="currentRouteUrl()" />
+    <!-- Requests: a row of filters (with counts) rather than a banner each. -->
+    <header class="requests-head">
+      <h2>Requests</h2>
+      <div class="summary-shell" role="group" aria-label="Show requests that are">
+        @for (card of summaryCards(); track card.lifecycle) {
+          @if (
+            card.lifecycle === 'ANY' || card.count > 0 || selectedLifecycle() === card.lifecycle
+          ) {
+            <button
+              type="button"
+              class="summary-card"
+              [class.is-active]="selectedLifecycle() === card.lifecycle"
+              [attr.aria-pressed]="selectedLifecycle() === card.lifecycle"
+              [attr.data-tone]="card.tone"
+              [attr.data-testid]="'summary-card-' + card.lifecycle"
+              [title]="card.description"
+              (click)="selectLifecycle(card.lifecycle)"
+            >
+              <span class="summary-card-label">{{ card.label }}</span>
+              <span class="summary-card-count">{{ card.count }}</span>
+            </button>
+          }
+        }
+      </div>
+    </header>
 
     @if (!hasItems()) {
       <section
@@ -93,27 +101,10 @@
         </div>
       </section>
     } @else {
-      <section class="section-shell app-section-panel">
-        <div class="section-shell-head app-section-head">
-          <div class="app-section-head__copy">
-            <p class="eyebrow app-page-eyebrow">Operational View</p>
-            <h2>{{ sectionIntroTitle() }}</h2>
-            <p class="section-shell-copy app-section-copy">{{ pageSummaryText() }}</p>
-            <p class="section-shell-copy secondary app-section-copy app-section-copy--muted">
-              {{ sectionIntroCopy() }}
-            </p>
-          </div>
-
-          @if (selectedLifecycle() !== 'ANY') {
-            <button type="button" class="secondary-action" (click)="selectLifecycle('ANY')">
-              Show all tracked
-            </button>
-          }
-        </div>
-
+      <section class="section-shell">
         @for (section of visibleSections(); track section.lifecycle) {
           <section
-            class="lifecycle-section app-section-panel"
+            class="lifecycle-section"
             [attr.data-tone]="section.tone"
             [attr.data-testid]="'lifecycle-section-' + section.lifecycle"
           >
@@ -126,7 +117,6 @@
                     <span class="section-priority">Needs attention</span>
                   }
                 </div>
-                <p>{{ section.description }}</p>
               </div>
 
               @if (selectedLifecycle() === 'ANY' && section.totalCount > section.items.length) {

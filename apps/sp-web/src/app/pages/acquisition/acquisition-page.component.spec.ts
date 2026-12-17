@@ -448,16 +448,20 @@ describe('AcquisitionPageComponent', () => {
       },
     });
 
-    const failedSummaryCard = fixture.nativeElement.querySelector(
-      '[data-testid="summary-card-FAILED"]',
-    ) as HTMLButtonElement | null;
+    // No failed requests: no Failed filter to tap (an empty filter isn't offered).
+    expect(fixture.nativeElement.querySelector('[data-testid="summary-card-FAILED"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="summary-card-ANY"]')).toBeTruthy();
 
-    failedSummaryCard?.click();
+    // Focused on it anyway (as from an old link): its own empty state.
+    (fixture.componentInstance as unknown as { selectLifecycle(l: string): void }).selectLifecycle(
+      'FAILED',
+    );
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(acquisitionService.getScenesFeed).toHaveBeenLastCalledWith(1, 24, 'FAILED');
+    expect(fixture.nativeElement.querySelector('[data-testid="summary-card-FAILED"]')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('No failed scenes right now');
     expect(fixture.nativeElement.textContent).toContain('Show all tracked');
   });

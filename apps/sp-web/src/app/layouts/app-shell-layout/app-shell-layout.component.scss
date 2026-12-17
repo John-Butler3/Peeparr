@@ -334,6 +334,7 @@
 }
 
 .nav-item .icon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 24px;
@@ -628,6 +629,7 @@
 }
 
 .mobile-nav-item .icon {
+  position: relative;
   display: grid;
   place-items: center;
   height: 26px;

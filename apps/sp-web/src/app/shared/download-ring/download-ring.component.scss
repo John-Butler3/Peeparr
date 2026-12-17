@@ -1,0 +1,50 @@
+:host {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  // A dark backing, so it stands off the icon under it.
+  background: var(--app-bg, #0f0f0f);
+  box-shadow: 0 0 0 1.5px var(--app-bg, #0f0f0f);
+  pointer-events: none;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  animation: ring-turn 2.4s linear infinite;
+}
+
+circle {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.track {
+  stroke: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.arc {
+  stroke: var(--yt-red, #ff0033);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms ease;
+}
+
+@keyframes ring-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  svg {
+    animation: none;
+  }
+}

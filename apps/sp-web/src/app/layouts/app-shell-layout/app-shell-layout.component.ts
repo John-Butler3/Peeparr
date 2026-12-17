@@ -27,6 +27,8 @@ import { summarizeDegradedSetupState } from '../../core/api/setup.types';
 import { ThemeService } from '../../core/theme/theme.service';
 import { BrandMarkComponent } from '../../shared/brand-mark/brand-mark.component';
 import { AppSplashComponent } from '../../shared/app-splash/app-splash.component';
+import { DownloadRingComponent } from '../../shared/download-ring/download-ring.component';
+import { DownloadActivityService } from '../../core/api/download-activity.service';
 import { OnboardingTourComponent } from '../../shared/onboarding-tour/onboarding-tour.component';
 import { OnboardingTourService } from '../../shared/onboarding-tour/onboarding-tour.service';
 import { EdgeSwipeBackComponent } from '../../shared/edge-swipe-back/edge-swipe-back.component';
@@ -161,6 +163,7 @@ const MOBILE_SECONDARY_NAV_ITEMS: readonly ShellNavItem[] = [
     BrandMarkComponent,
     AppSplashComponent,
     OnboardingTourComponent,
+    DownloadRingComponent,
   ],
   templateUrl: './app-shell-layout.component.html',
   styleUrl: './app-shell-layout.component.scss',
@@ -182,6 +185,7 @@ export class AppShellLayoutComponent implements OnInit, OnDestroy {
   private static readonly BARS_TOP_ZONE_PX = 56;
   private readonly destroyRef = inject(DestroyRef);
   private readonly onboardingTour = inject(OnboardingTourService);
+  protected readonly downloadActivity = inject(DownloadActivityService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly setupService = inject(SetupService);
@@ -315,6 +319,8 @@ export class AppShellLayoutComponent implements OnInit, OnDestroy {
     const tourTimer = setTimeout(() => this.onboardingTour.maybeAutoStart(), 1600);
     this.destroyRef.onDestroy(() => clearTimeout(tourTimer));
     this.runtimeHealthService.ensureStarted();
+    // The ring on the Acquisition icon while something downloads.
+    this.downloadActivity.start();
     this.currentUrl.set(this.normalizeUrl(this.router.url));
 
     if (this.phoneShellMediaQuery) {
