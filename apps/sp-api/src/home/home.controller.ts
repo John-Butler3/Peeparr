@@ -46,7 +46,8 @@ export class HomeController {
   /** "More like your favourites" (favourite scenes and performers; watched ones count less). */
   @Get('suggested')
   getSuggested(): Promise<SuggestedScenesDto> {
-    return this.homeService.getSuggested();
+    // The whole pool: Home shows a different pick of it each visit.
+    return this.homeService.getSuggested(48);
   }
 
   // The banner: newest scenes, suggestions and random unwatched ones, shuffled.
