@@ -64,7 +64,7 @@ export const SHUFFLE_GLYPHS: readonly ShuffleGlyph[] = [
 ];
 
 /** How long each face stays before the next comes on. */
-const HOLD_MS = 2600;
+const HOLD_MS = 8000;
 
 /**
  * The Home shuffle button's icon: it doesn't sit still, but turns through

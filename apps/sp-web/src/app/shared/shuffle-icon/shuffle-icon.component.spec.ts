@@ -28,7 +28,7 @@ describe('ShuffleIconComponent', () => {
     fixture.detectChanges();
     expect(shown(fixture)).toContain('shuffle');
 
-    vi.advanceTimersByTime(2600);
+    vi.advanceTimersByTime(8000);
     fixture.detectChanges();
     expect(shown(fixture)).toContain('pineapple');
     expect(
@@ -42,7 +42,7 @@ describe('ShuffleIconComponent', () => {
     fixture.componentRef.setInput('busy', true);
     fixture.detectChanges();
 
-    vi.advanceTimersByTime(2600 * 3);
+    vi.advanceTimersByTime(8000 * 3);
     fixture.detectChanges();
 
     expect(shown(fixture)).toEqual(['shuffle']);
