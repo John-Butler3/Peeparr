@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core';
 
 const RADIUS = 5;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -33,16 +33,20 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 })
 export class DownloadRingComponent {
   /** 0-1. */
-  readonly progress = input<number | null>(null);
+  @Input() set progress(value: number | null) {
+    this.value.set(value);
+  }
+
+  private readonly value = signal<number | null>(null);
 
   protected readonly radius = RADIUS;
   protected readonly circumference = CIRCUMFERENCE;
   // At least a sliver, so a download that's just started still shows.
   protected readonly offset = computed(
-    () => CIRCUMFERENCE * (1 - Math.max(0.08, this.progress() ?? 0)),
+    () => CIRCUMFERENCE * (1 - Math.max(0.08, this.value() ?? 0)),
   );
   protected readonly label = computed(() => {
-    const progress = this.progress();
+    const progress = this.value();
     return progress === null ? 'Downloading' : `Downloading, ${Math.floor(progress * 100)}%`;
   });
 }

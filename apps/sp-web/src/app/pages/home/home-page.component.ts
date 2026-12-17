@@ -15,7 +15,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
 import { ProgressSpinner } from 'primeng/progressspinner';
-import { EMPTY, Subscription, catchError, filter, finalize, of, switchMap } from 'rxjs';
+import { EMPTY, Subscription, catchError, filter, finalize, of } from 'rxjs';
 import { DiscoverService } from '../../core/api/discover.service';
 import { LibraryService } from '../../core/api/library.service';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
@@ -47,6 +47,7 @@ import {
 } from '../../shared/readiness/first-run-readiness.utils';
 
 import { HomeHeroComponent } from './home-hero/home-hero.component';
+import { ShuffleIconComponent } from '../../shared/shuffle-icon/shuffle-icon.component';
 
 import { PageFadeService, onShowingPage } from '../../core/navigation/page-fade.service';
 import { LogoContrastDirective } from '../../shared/logo-contrast/logo-contrast.directive';
@@ -54,9 +55,7 @@ import { WatchProgressService } from '../../core/player/watch-progress.service';
 import {
   FavoriteScenesService,
   SuggestedSceneItem,
-  SuggestedScenesResponse,
 } from '../../core/library/favorite-scenes.service';
-import { LibrarySceneItem } from '../../core/api/library.types';
 @Component({
   selector: 'app-home-page',
   imports: [
@@ -68,6 +67,7 @@ import { LibrarySceneItem } from '../../core/api/library.types';
     SceneCardComponent,
     SceneRequestModalComponent,
     HomeHeroComponent,
+    ShuffleIconComponent,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
@@ -91,7 +91,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private recentlyAddedSubscription: Subscription | null = null;
   private heroSubscription: Subscription | null = null;
   private favoriteReleasesSubscription: Subscription | null = null;
-  private favoriteScenesSubscription: Subscription | null = null;
+  private suggestedSubscription: Subscription | null = null;
   private favoritesChangedSubscription: Subscription | null = null;
 
   @ViewChildren('railViewport')
@@ -101,11 +101,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   protected readonly error = signal<string | null>(null);
   protected readonly continueWatchingItems = signal<HomeRailItem[]>([]);
   protected readonly recentlyAddedItems = signal<HomeRailItem[]>([]);
-  /** Favourite scenes, newest favourite first. */
-  protected readonly favoriteSceneItems = signal<LibrarySceneItem[]>([]);
-  /** Library scenes sharing the favourites' performers and tags. */
+  /** "More like your favourites": library scenes sharing their performers and tags. */
   protected readonly suggestedItems = signal<SuggestedSceneItem[]>([]);
-  protected readonly suggestedBasis = signal<SuggestedScenesResponse['basis'] | null>(null);
   /** The banner: newest scenes mixed with random unwatched ones. */
   protected readonly heroItems = signal<HomeHeroItem[]>([]);
   protected readonly favoriteReleaseItems = signal<SceneExplorerItem[]>([]);
@@ -244,7 +241,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.loadContinueWatching();
     this.loadRecentlyAdded();
     this.loadHero();
-    this.loadFavoriteScenes();
+    this.loadSuggested();
   }
 
   // Only replaces a row when it changed, so the banner's preview isn't
@@ -291,7 +288,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.recentlyAddedSubscription?.unsubscribe();
     this.heroSubscription?.unsubscribe();
     this.favoriteReleasesSubscription?.unsubscribe();
-    this.favoriteScenesSubscription?.unsubscribe();
+    this.suggestedSubscription?.unsubscribe();
     this.favoritesChangedSubscription?.unsubscribe();
   }
 
@@ -506,55 +503,26 @@ export class HomePageComponent implements OnInit, OnDestroy {
       .subscribe((response) => this.setIfChanged(this.recentlyAddedItems, response.items));
   }
 
-  /** The favourites row and the suggestions worked out from them. */
-  protected loadFavoriteScenes(): void {
+  /** "More like your favourites" (from favourite scenes and performers). */
+  protected loadSuggested(): void {
     if (!this.favoritesChangedSubscription) {
+      // A heart changes what's suggested.
       this.favoritesChangedSubscription = this.favoriteScenes.changed.subscribe(() =>
-        this.loadFavoriteScenes(),
+        this.loadSuggested(),
       );
     }
-    this.favoriteScenesSubscription?.unsubscribe();
-    const favorites = this.favoriteScenes.getScenes(24).pipe(catchError(() => of([])));
-    const suggested = this.favoriteScenes
-      .getSuggested(24)
-      .pipe(catchError(() => of<SuggestedScenesResponse | null>(null)));
-    // Only replaced when they changed, so a refresh doesn't redraw the rows.
-    const sameIds = (a: readonly { id: string }[], b: readonly { id: string }[]) =>
-      a.length === b.length && a.every((item, i) => item.id === b[i].id);
-    this.favoriteScenesSubscription = favorites
-      .pipe(
-        switchMap((items) => {
-          if (!sameIds(this.favoriteSceneItems(), items)) {
-            this.favoriteSceneItems.set(items);
-          }
-          // No favourites, nothing to go by.
-          return items.length > 0 ? suggested : of(null);
-        }),
-      )
+    this.suggestedSubscription?.unsubscribe();
+    this.suggestedSubscription = this.favoriteScenes
+      .getSuggested()
+      .pipe(catchError(() => of(null)))
       .subscribe((response) => {
         const next = response?.items ?? [];
-        if (!sameIds(this.suggestedItems(), next)) {
+        // Only replaced when it changed, so a refresh doesn't redraw the row.
+        const current = this.suggestedItems();
+        if (current.length !== next.length || current.some((item, i) => item.id !== next[i].id)) {
           this.suggestedItems.set(next);
         }
-        this.suggestedBasis.set(response?.basis ?? null);
       });
-  }
-
-  /** "With Anna, Bella and #outdoor": what the suggestions go by. */
-  protected suggestedNote(): string | null {
-    const basis = this.suggestedBasis();
-    if (!basis) {
-      return null;
-    }
-    const names = [...basis.performers, ...basis.tags.map((tag) => `#${tag.replace(/^#/, '')}`)];
-    if (names.length === 0) {
-      return null;
-    }
-    const list =
-      names.length === 1
-        ? names[0]
-        : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-    return `From the performers and tags in your favourites: ${list}.`;
   }
 
   protected loadHero(): void {
@@ -604,7 +572,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     return (
       this.continueWatchingItems().length === 0 &&
       this.recentlyAddedItems().length === 0 &&
-      this.favoriteSceneItems().length === 0 &&
+      this.suggestedItems().length === 0 &&
       this.favoriteReleaseItems().length === 0
     );
   }
@@ -653,7 +621,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
     const item =
       this.continueWatchingItems().find((item) => item.id === localSceneId) ??
       this.recentlyAddedItems().find((item) => item.id === localSceneId) ??
-      this.favoriteSceneItems().find((item) => item.id === localSceneId) ??
       this.suggestedItems().find((item) => item.id === localSceneId) ??
       this.heroItems().find((item) => item.id === localSceneId);
     this.playerService.openByLocalSceneId({

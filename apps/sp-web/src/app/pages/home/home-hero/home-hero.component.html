@@ -1,5 +1,11 @@
 @if (current(); as item) {
-  <section class="home-hero" aria-label="Featured scenes" data-testid="home-hero">
+  <!-- is-previewing: the title shows as the preview starts, then fades, leaving Play. -->
+  <section
+    class="home-hero"
+    [class.is-previewing]="videoPlaying()"
+    aria-label="Featured scenes"
+    data-testid="home-hero"
+  >
     <!-- Wide screens: a blurred copy of what's showing behind the banner,
          glowing out around it (YouTube's ambient mode). While a preview
          plays, a muted duplicate of it plays here in step. -->

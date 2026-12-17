@@ -225,8 +225,15 @@ export class HomeHeroComponent implements OnChanges, OnDestroy {
   }
 
   /** The label for why a scene is in the banner. */
-  protected tagFor(item: HomeRailItem & { heroReason?: 'NEW' | 'UNWATCHED' }): string {
-    return item.heroReason === 'UNWATCHED' ? 'Not watched yet' : 'New in your library';
+  protected tagFor(item: HomeRailItem & { heroReason?: 'NEW' | 'FOR_YOU' | 'UNWATCHED' }): string {
+    switch (item.heroReason) {
+      case 'UNWATCHED':
+        return 'Not watched yet';
+      case 'FOR_YOU':
+        return 'More like your favourites';
+      default:
+        return 'New in your library';
+    }
   }
 
   protected link(item: HomeRailItem): readonly unknown[] {
