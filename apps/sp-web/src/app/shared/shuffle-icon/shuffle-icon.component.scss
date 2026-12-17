@@ -1,0 +1,127 @@
+:host {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+// Faces sit on top of each other while one hands over to the next.
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+svg {
+  width: 20px;
+  height: 20px;
+}
+
+svg.flipped {
+  transform: rotate(180deg);
+}
+
+// Coming on: each face with its own move.
+.glyph-enter {
+  animation: 520ms cubic-bezier(0.2, 0.9, 0.25, 1.25) both;
+}
+
+.glyph-enter[data-enter='spin'] {
+  animation-name: enter-spin;
+}
+
+.glyph-enter[data-enter='flip'] {
+  animation-name: enter-flip;
+}
+
+.glyph-enter[data-enter='drop'] {
+  animation-name: enter-drop;
+}
+
+.glyph-enter[data-enter='bounce'] {
+  animation-name: enter-bounce;
+}
+
+.glyph-enter[data-enter='twirl'] {
+  animation-name: enter-twirl;
+  animation-duration: 900ms;
+}
+
+// Going: shrinks and turns away.
+.glyph-leave {
+  animation: leave 260ms ease-in both;
+}
+
+@keyframes enter-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-270deg) scale(0.3);
+  }
+}
+
+@keyframes enter-flip {
+  from {
+    opacity: 0;
+    transform: perspective(60px) rotateY(180deg) scale(0.6);
+  }
+}
+
+@keyframes enter-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.7);
+  }
+}
+
+@keyframes enter-bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  80% {
+    transform: scale(0.9);
+  }
+}
+
+// Spin the bottle: round a couple of times, slowing down.
+@keyframes enter-twirl {
+  from {
+    opacity: 0;
+    transform: rotate(-720deg) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: rotate(120deg) scale(0.3);
+  }
+}
+
+// Finding a scene: keeps spinning till it's there.
+:host(.is-busy) .glyph {
+  animation: busy-spin 700ms linear infinite;
+}
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph-enter,
+  .glyph-leave,
+  :host(.is-busy) .glyph {
+    animation: none;
+  }
+}

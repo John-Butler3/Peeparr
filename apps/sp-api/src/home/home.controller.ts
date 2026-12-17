@@ -1,3 +1,4 @@
+import { SuggestedScenesDto } from '../library/favorite-scenes.service';
 import { WatchProgressResponseDto } from './dto/watch-progress.dto';
 import {
   Body,
@@ -42,7 +43,13 @@ export class HomeController {
     return this.homeService.getWatchProgress();
   }
 
-  // The banner: newest scenes mixed with random unwatched ones.
+  /** "More like your favourites" (favourite scenes and performers; watched ones count less). */
+  @Get('suggested')
+  getSuggested(): Promise<SuggestedScenesDto> {
+    return this.homeService.getSuggested();
+  }
+
+  // The banner: newest scenes, suggestions and random unwatched ones, shuffled.
   @Get('hero')
   getHero(): Promise<HomeHeroDto> {
     return this.homeService.getHero();

@@ -1015,6 +1015,43 @@ export class StashAdapter {
     return { id, favorite: first?.favorite === true };
   }
 
+  /**
+   * Performers marked as favourites in Stash (Peeparr marks them there too
+   * when one is favourited in the app), by their Stash ids.
+   */
+  async getFavoritePerformers(
+    config: StashAdapterBaseConfig,
+  ): Promise<Array<{ id: string; name: string }>> {
+    const query = `
+      query FavoritePerformers($filter: FindFilterType, $performerFilter: PerformerFilterType) {
+        findPerformers(filter: $filter, performer_filter: $performerFilter) {
+          performers {
+            id
+            name
+          }
+        }
+      }
+    `;
+    const payload = await this.executeQuery(config, query, {
+      filter: { per_page: -1 },
+      performerFilter: { filter_favorites: true },
+    });
+    const performers: Array<{ id?: unknown; name?: unknown }> =
+      payload.data?.findPerformers?.performers ?? [];
+    return performers.flatMap((performer) => {
+      const id = this.normalizeOptionalString(performer?.id as string);
+      return id
+        ? [
+            {
+              id,
+              name:
+                this.normalizeOptionalString(performer?.name as string) ?? id,
+            },
+          ]
+        : [];
+    });
+  }
+
   async setPerformerFavorite(
     performerId: string,
     favorite: boolean,

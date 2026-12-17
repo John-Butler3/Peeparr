@@ -23,7 +23,8 @@ export class HomeRailItemDto {
 
 /** A Home banner scene, and why it's there (the banner's label). */
 export class HomeHeroItemDto extends HomeRailItemDto {
-  heroReason!: 'NEW' | 'UNWATCHED';
+  /** Why it's in the banner: new, picked from "More like your favourites", or not watched yet. */
+  heroReason!: 'NEW' | 'FOR_YOU' | 'UNWATCHED';
 }
 
 export class HomeHeroDto {

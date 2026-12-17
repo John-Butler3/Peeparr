@@ -439,3 +439,47 @@
     transition: none;
   }
 }
+
+// The preview playing: the title (and why it's here) shows at first, then
+// fades away so the scene can be seen, Play staying. Back when the preview
+// stops, moves on, or the pointer is over the banner.
+.hero-text,
+.hero-tag,
+.hero-shade {
+  transition: opacity 400ms ease;
+}
+
+.home-hero.is-previewing {
+  .hero-text,
+  .hero-tag {
+    opacity: 0;
+    transition: opacity 1.2s ease 3.5s;
+  }
+
+  .hero-shade {
+    opacity: 0.45;
+    transition: opacity 1.2s ease 3.5s;
+  }
+}
+
+@media (hover: hover) {
+  .home-hero.is-previewing:hover {
+    .hero-text,
+    .hero-tag,
+    .hero-shade {
+      opacity: 1;
+      transition-delay: 0s;
+      transition-duration: 300ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero.is-previewing {
+    .hero-text,
+    .hero-tag,
+    .hero-shade {
+      transition-duration: 0s;
+    }
+  }
+}

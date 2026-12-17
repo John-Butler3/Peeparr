@@ -165,6 +165,43 @@ describe('FavoriteScenesService', () => {
     });
   });
 
+  it('goes by favourite performers too, and by watched scenes for less', async () => {
+    const rows = [
+      row('fav-a', ['anna'], ['outdoor']),
+      row('w1', ['cara'], ['pov']),
+      row('anna-new', ['anna'], []),
+      row('anna-seen', ['anna'], []),
+      row('bella-scene', ['bella'], []),
+      row('cara-scene', ['cara'], []),
+      row('nothing', ['zed'], []),
+    ];
+    const { service } = setup(rows, ['fav-a']);
+
+    const suggested = await service.getSuggested(10, {
+      favoritePerformers: [{ id: 'bella', name: 'Bella' }],
+      watchedIds: ['w1', 'anna-seen'],
+    });
+
+    // A favourite performer counts most; a scene watched already comes
+    // after an unwatched one like it; watching alone (cara) counts least.
+    expect(suggested.items.map((item) => item.id)).toEqual([
+      'bella-scene',
+      'anna-new',
+      'anna-seen',
+      'cara-scene',
+      'w1',
+    ]);
+    expect(suggested.items[0].reason).toBe('Bella');
+  });
+
+  it('suggests from favourite performers even without favourite scenes', async () => {
+    const { service } = setup([row('1', ['bella'], [])], []);
+    const suggested = await service.getSuggested(10, {
+      favoritePerformers: [{ id: 'bella', name: 'Bella' }],
+    });
+    expect(suggested.items.map((item) => item.id)).toEqual(['1']);
+  });
+
   it('suggests nothing without favourites', async () => {
     const { service } = setup([row('1', ['anna'], [])], []);
     await expect(service.getSuggested()).resolves.toEqual({

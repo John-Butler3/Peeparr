@@ -83,7 +83,8 @@ export interface HomeRailItem {
 
 /** A Home banner scene, and why it's there (the banner's label). */
 export interface HomeHeroItem extends HomeRailItem {
-  heroReason: 'NEW' | 'UNWATCHED';
+  /** New, picked from "More like your favourites", or not watched yet. */
+  heroReason: 'NEW' | 'FOR_YOU' | 'UNWATCHED';
 }
 
 export interface HomeHeroResponse {

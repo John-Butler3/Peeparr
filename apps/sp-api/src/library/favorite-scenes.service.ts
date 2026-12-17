@@ -21,9 +21,17 @@ export interface SuggestedScenesDto {
   basis: { favorites: number; performers: string[]; tags: string[] };
 }
 
+/** More to go by than the favourite scenes (worked out by Home, which can ask Stash). */
+export interface SuggestionBasisExtra {
+  /** Favourite performers, by Stash id. */
+  favoritePerformers?: Array<{ id: string; name: string }>;
+  /** Scenes with watch history (Stash ids). */
+  watchedIds?: string[];
+}
+
 interface Trait {
   name: string;
-  /** How many favourites have it. */
+  /** How many favourites have it (a watched scene counting for less). */
   count: number;
   weight: number;
 }
@@ -42,8 +50,17 @@ export class FavoriteScenesService {
   private static readonly BASIS_LIMIT = 200;
   private static readonly CANDIDATE_LIMIT = 5000;
   private static readonly PERFORMER_WEIGHT = 3;
+  /** A favourite performer counts as much as this many favourite scenes with them. */
+  private static readonly FAVORITE_PERFORMER_WEIGHT = 2;
+  /** A watched scene counts for this much of a favourite one. */
+  private static readonly WATCHED_WEIGHT = 0.35;
+  /** A scene watched already is suggested this much less readily. */
+  private static readonly WATCHED_SUGGESTION_FACTOR = 0.5;
   /** Tags on more than this share of the library are left out. */
   private static readonly COMMON_TAG_SHARE = 0.4;
+
+  /** Goes up with every favourite added or taken away (for caches of suggestions). */
+  version = 0;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -72,13 +89,6 @@ export class FavoriteScenesService {
     };
   }
 
-  /** The favourites in the library, newest first, as scene cards. */
-  async getScenes(limit = 24): Promise<{ items: LibrarySceneFeedItemDto[] }> {
-    const ids = await this.favoriteIds();
-    const items = await this.librarySceneQueryService.getScenesByIds(ids);
-    return { items: items.slice(0, limit) };
-  }
-
   /** `sceneId`: a Stash scene id, or a catalog scene id with a copy in the library. */
   async add(sceneId: string): Promise<FavoriteSceneRef> {
     const scene = await this.resolve(sceneId);
@@ -87,6 +97,7 @@ export class FavoriteScenesService {
       create: { sceneId: scene.id },
       update: {},
     });
+    this.version += 1;
     return scene;
   }
 
@@ -98,39 +109,88 @@ export class FavoriteScenesService {
         sceneId: { in: [...new Set([id, ...(scene ? [scene.id] : [])])] },
       },
     });
+    this.version += 1;
   }
 
+  /**
+   * Library scenes like the favourites. Goes by the favourite scenes'
+   * performers and tags, the favourite performers (`favoritePerformers`,
+   * Stash ids), and, counting for less, the scenes watched already
+   * (`watchedIds`). Scenes already watched are suggested less readily.
+   */
   async getSuggested(
     limit = FavoriteScenesService.SUGGESTED_LIMIT,
+    basisExtra: SuggestionBasisExtra = {},
   ): Promise<SuggestedScenesDto> {
     const favoriteIds = (await this.favoriteIds()).slice(
       0,
       FavoriteScenesService.BASIS_LIMIT,
     );
-    const favorites = await this.prisma.librarySceneIndex.findMany({
-      where: { stashSceneId: { in: favoriteIds } },
-      select: {
-        stashSceneId: true,
-        linkedStashId: true,
-        performerIds: true,
-        performerNames: true,
-        tagIds: true,
-        tagNames: true,
-      },
-    });
+    const favoriteSet = new Set(favoriteIds);
+    const watchedIds = [...new Set(basisExtra.watchedIds ?? [])]
+      .filter((id) => !favoriteSet.has(id))
+      .slice(0, FavoriteScenesService.BASIS_LIMIT);
+    const favoritePerformers = basisExtra.favoritePerformers ?? [];
+
+    const select = {
+      stashSceneId: true,
+      linkedStashId: true,
+      performerIds: true,
+      performerNames: true,
+      tagIds: true,
+      tagNames: true,
+    } as const;
+    const [favorites, watched] = await Promise.all([
+      this.prisma.librarySceneIndex.findMany({
+        where: { stashSceneId: { in: favoriteIds } },
+        select,
+      }),
+      watchedIds.length > 0
+        ? this.prisma.librarySceneIndex.findMany({
+            where: { stashSceneId: { in: watchedIds } },
+            select,
+          })
+        : Promise.resolve([]),
+    ]);
     const empty: SuggestedScenesDto = {
       items: [],
       basis: { favorites: favorites.length, performers: [], tags: [] },
     };
-    if (favorites.length === 0) {
+    // Something has to have been picked as a favourite: watching alone isn't liking.
+    if (favorites.length === 0 && favoritePerformers.length === 0) {
       return empty;
     }
 
     // performerIds/performerNames (and tagIds/tagNames) are parallel arrays.
+    const weighted = [
+      ...favorites.map((f) => ({ row: f, weight: 1 })),
+      ...watched.map((w) => ({
+        row: w,
+        weight: FavoriteScenesService.WATCHED_WEIGHT,
+      })),
+    ];
     const performers = this.countTraits(
-      favorites.map((f) => [f.performerIds, f.performerNames]),
+      weighted.map(({ row, weight }) => [
+        row.performerIds,
+        row.performerNames,
+        weight,
+      ]),
     );
-    const tags = this.countTraits(favorites.map((f) => [f.tagIds, f.tagNames]));
+    const tags = this.countTraits(
+      weighted.map(({ row, weight }) => [row.tagIds, row.tagNames, weight]),
+    );
+    for (const performer of favoritePerformers) {
+      const trait = performers.get(performer.id);
+      if (trait) {
+        trait.count += FavoriteScenesService.FAVORITE_PERFORMER_WEIGHT;
+      } else {
+        performers.set(performer.id, {
+          name: performer.name,
+          count: FavoriteScenesService.FAVORITE_PERFORMER_WEIGHT,
+          weight: 0,
+        });
+      }
+    }
     const performerIds = [...performers.keys()];
     const tagIds = [...tags.keys()];
 
@@ -165,6 +225,7 @@ export class FavoriteScenesService {
         AND ("linkedStashId" IS NULL OR NOT ("linkedStashId" = ANY(${linked}::text[])))
       LIMIT ${FavoriteScenesService.CANDIDATE_LIMIT}`;
 
+    const seenBefore = new Set(watchedIds);
     const ranked = candidates
       .map((row) => {
         let score = 0;
@@ -184,6 +245,9 @@ export class FavoriteScenesService {
             score += trait.weight;
             if (!best || trait.weight > best.weight) best = trait;
           }
+        }
+        if (seenBefore.has(row.stashSceneId)) {
+          score *= FavoriteScenesService.WATCHED_SUGGESTION_FACTOR;
         }
         const reason = bestPerformer?.name ?? (best ? `#${best.name}` : null);
         return { id: row.stashSceneId, score, reason };
@@ -243,17 +307,19 @@ export class FavoriteScenesService {
     return { id: row.stashSceneId, activeCatalogSceneId: row.linkedStashId };
   }
 
-  private countTraits(lists: Array<[string[], string[]]>): Map<string, Trait> {
+  private countTraits(
+    lists: Array<[string[], string[], number]>,
+  ): Map<string, Trait> {
     const traits = new Map<string, Trait>();
-    for (const [ids, names] of lists) {
+    for (const [ids, names, weight] of lists) {
       new Set(ids).forEach((id) => {
         const trait = traits.get(id);
         if (trait) {
-          trait.count += 1;
+          trait.count += weight;
         } else {
           traits.set(id, {
             name: names[ids.indexOf(id)] ?? id,
-            count: 1,
+            count: weight,
             weight: 0,
           });
         }

@@ -9,12 +9,9 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import {
   FavoriteSceneRef,
   FavoriteScenesService,
-  SuggestedScenesDto,
 } from './favorite-scenes.service';
 import { LibrarySimilarByTagsDto } from './dto/library-similar.dto';
 import { LibrarySearchService } from './library-search.service';
@@ -35,15 +32,6 @@ import {
 import { LibraryStudioOptionDto } from './dto/library-studio-option.dto';
 import { LibraryTagOptionDto } from './dto/library-tag-option.dto';
 
-class FavoritesLimitQueryDto {
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(48)
-  limit?: number;
-}
-
 @Controller('api/library')
 export class LibraryController {
   constructor(
@@ -58,14 +46,6 @@ export class LibraryController {
     return this.favoriteScenesService.list();
   }
 
-  /** Favourite scenes as cards, newest favourite first. */
-  @Get('favorites/scenes')
-  getFavoriteScenes(
-    @Query() query: FavoritesLimitQueryDto,
-  ): Promise<{ items: LibrarySceneFeedItemDto[] }> {
-    return this.favoriteScenesService.getScenes(query.limit);
-  }
-
   /** A Stash scene id, or a catalog scene id with a copy in the library. */
   @Put('favorites/:sceneId')
   addFavorite(@Param('sceneId') sceneId: string): Promise<FavoriteSceneRef> {
@@ -76,14 +56,6 @@ export class LibraryController {
   @HttpCode(204)
   removeFavorite(@Param('sceneId') sceneId: string): Promise<void> {
     return this.favoriteScenesService.remove(sceneId);
-  }
-
-  /** Library scenes like the favourites: sharing their performers and tags. */
-  @Get('suggested')
-  getSuggested(
-    @Query() query: FavoritesLimitQueryDto,
-  ): Promise<SuggestedScenesDto> {
-    return this.favoriteScenesService.getSuggested(query.limit);
   }
 
   @Get('scenes')

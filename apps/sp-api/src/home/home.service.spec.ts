@@ -13,6 +13,7 @@ import { StashAdapter } from '../providers/stash/stash.adapter';
 import { StashdbAdapter } from '../providers/stashdb/stashdb.adapter';
 import { HybridScenesService } from '../hybrid-scenes/hybrid-scenes.service';
 import { HomeService } from './home.service';
+import { FavoriteScenesService } from '../library/favorite-scenes.service';
 
 const now = new Date('2026-03-24T00:00:00.000Z');
 
@@ -160,6 +161,7 @@ describe('HomeService', () => {
     getConfiguredCatalogProvider: jest.fn(),
   } as unknown as CatalogProviderService;
 
+  let favoriteScenesGetSuggestedMock: jest.Mock;
   let service: HomeService;
   let hybridScenesService: HybridScenesService;
 
@@ -191,6 +193,10 @@ describe('HomeService', () => {
         apiKey: 'stashdb-secret',
       });
     hybridScenesService = new HybridScenesService(stashAdapter, stashdbAdapter);
+    favoriteScenesGetSuggestedMock = jest.fn().mockResolvedValue({
+      items: [],
+      basis: { favorites: 0, performers: [], tags: [] },
+    });
     service = new HomeService(
       prismaService,
       libraryService,
@@ -198,6 +204,9 @@ describe('HomeService', () => {
       sceneStatusService,
       hybridScenesService,
       stashAdapter,
+      {
+        getSuggested: favoriteScenesGetSuggestedMock,
+      } as unknown as FavoriteScenesService,
     );
   });
 
@@ -1586,33 +1595,50 @@ describe('HomeService', () => {
         apiKey: 'stash-secret',
       });
 
-    it('alternates the newest scenes with older random unwatched ones, marking which is which', async () => {
+    it('mixes a few of the newest, suggestions and unwatched ones, in a random order that holds', async () => {
       configureStash();
       libraryGetScenesPreviewMock.mockResolvedValue(
         ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'].map(libraryScene),
       );
-      // n4 is unwatched but in the Recently Added row: not an unwatched pick.
+      // n4 is unwatched but also new: it's in once.
       stashGetRandomUnwatchedScenesMock.mockResolvedValue(
         ['u1', 'n4', 'u2', 'u3', 'u4', 'u5', 'u6'].map(stashScene),
       );
+      favoriteScenesGetSuggestedMock.mockResolvedValue({
+        items: ['s1', 's2', 's3', 's4', 's5', 's6'].map((id) => ({
+          ...libraryScene(id),
+          performerNames: [],
+          localCreatedAt: null,
+          type: 'SCENE',
+          source: 'STASH',
+          reason: 'Anna',
+        })),
+        basis: { favorites: 1, performers: ['Anna'], tags: [] },
+      });
 
       const hero = await service.getHero();
+      const tagged = hero.items.map((item) => `${item.heroReason}:${item.id}`);
 
-      // Ten slides, the rest left out.
-      expect(hero.items.map((item) => `${item.heroReason}:${item.id}`)).toEqual(
-        [
-          'NEW:n1',
-          'UNWATCHED:u1',
-          'NEW:n2',
-          'UNWATCHED:u2',
-          'NEW:n3',
-          'UNWATCHED:u3',
-          'NEW:n4',
-          'UNWATCHED:u4',
-          'NEW:n5',
-          'UNWATCHED:u5',
-        ],
+      expect(tagged).toHaveLength(HomeService.HERO_SLIDES);
+      expect(new Set(hero.items.map((item) => item.id)).size).toBe(
+        HomeService.HERO_SLIDES,
       );
+      // The three newest, four suggestions, the rest unwatched.
+      expect(tagged.filter((t) => t.startsWith('NEW:')).sort()).toEqual([
+        'NEW:n1',
+        'NEW:n2',
+        'NEW:n3',
+      ]);
+      expect(tagged.filter((t) => t.startsWith('FOR_YOU:'))).toHaveLength(4);
+      expect(tagged.filter((t) => t.startsWith('UNWATCHED:'))).toHaveLength(3);
+      // Not in the order they were picked: shuffled...
+      expect(tagged.slice(0, 3)).not.toEqual(['NEW:n1', 'NEW:n2', 'NEW:n3']);
+      // ...but the same next time (no reshuffling on every refresh).
+      expect(
+        (await service.getHero()).items.map(
+          (item) => `${item.heroReason}:${item.id}`,
+        ),
+      ).toEqual(tagged);
       expect(stashGetRandomUnwatchedScenesMock).toHaveBeenCalledWith(
         expect.objectContaining({ baseUrl: 'http://stash.local' }),
         HomeService.HERO_UNWATCHED_CANDIDATES,
@@ -1620,7 +1646,7 @@ describe('HomeService', () => {
       );
     });
 
-    it('fills from the other kind when one runs short', async () => {
+    it('fills from the other kinds when one runs short', async () => {
       configureStash();
       libraryGetScenesPreviewMock.mockResolvedValue([libraryScene('n1')]);
       stashGetRandomUnwatchedScenesMock.mockResolvedValue(
@@ -1629,9 +1655,9 @@ describe('HomeService', () => {
 
       const hero = await service.getHero();
 
-      expect(hero.items.map((item) => `${item.heroReason}:${item.id}`)).toEqual(
-        ['NEW:n1', 'UNWATCHED:u1', 'UNWATCHED:u2', 'UNWATCHED:u3'],
-      );
+      expect(
+        hero.items.map((item) => `${item.heroReason}:${item.id}`).sort(),
+      ).toEqual(['NEW:n1', 'UNWATCHED:u1', 'UNWATCHED:u2', 'UNWATCHED:u3']);
     });
 
     it('shows just the newest when Stash is not set up', async () => {

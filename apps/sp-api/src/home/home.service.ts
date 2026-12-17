@@ -16,6 +16,10 @@ import {
 } from '@prisma/client';
 import { LibrarySceneFeedItemDto } from '../library/dto/library-scenes-feed.dto';
 import { LibraryService } from '../library/library.service';
+import {
+  FavoriteScenesService,
+  SuggestedScenesDto,
+} from '../library/favorite-scenes.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogProviderService } from '../providers/catalog/catalog-provider.service';
 import { type CatalogProviderKey } from '../providers/catalog/catalog-provider.util';
@@ -162,6 +166,18 @@ export class HomeService {
   static readonly HERO_UNWATCHED_TTL_MS = 30 * 60 * 1000;
   private unwatchedPicks: { at: number; items: HomeRailItemDto[] } | null =
     null;
+  /** Of the banner's slides, at most this many from the newest scenes... */
+  static readonly HERO_NEW = 3;
+  /** ...and this many from "More like your favourites", picked from its top. */
+  static readonly HERO_FOR_YOU = 4;
+  private static readonly HERO_FOR_YOU_POOL = 12;
+  /** Suggestions are worked out at most this often (the banner and the row share them). */
+  private static readonly SUGGESTED_TTL_MS = 60 * 1000;
+  private suggested: {
+    at: number;
+    version: number;
+    result: Promise<SuggestedScenesDto>;
+  } | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -170,7 +186,54 @@ export class HomeService {
     private readonly sceneStatusService: SceneStatusService,
     private readonly hybridScenesService: HybridScenesService,
     private readonly stashAdapter: StashAdapter,
+    private readonly favoriteScenesService: FavoriteScenesService,
   ) {}
+
+  /**
+   * "More like your favourites": library scenes sharing performers and tags
+   * with the favourite scenes and favourite performers, the scenes watched
+   * already counting for less (see FavoriteScenesService.getSuggested).
+   */
+  getSuggested(limit = 24): Promise<SuggestedScenesDto> {
+    const cached = this.suggested;
+    const version = this.favoriteScenesService.version;
+    if (
+      !cached ||
+      cached.version !== version ||
+      Date.now() - cached.at > HomeService.SUGGESTED_TTL_MS
+    ) {
+      const result = this.loadSuggested();
+      this.suggested = { at: Date.now(), version, result };
+      // A failure isn't kept.
+      result.catch(() => (this.suggested = null));
+    }
+    return this.suggested!.result.then((dto) => ({
+      ...dto,
+      items: dto.items.slice(0, limit),
+    }));
+  }
+
+  private async loadSuggested(): Promise<SuggestedScenesDto> {
+    let favoritePerformers: Array<{ id: string; name: string }> = [];
+    let watchedIds: string[] = [];
+    try {
+      const config = await this.getRequiredStashConfig();
+      const [performers, progress] = await Promise.all([
+        this.stashAdapter.getFavoritePerformers(config).catch(() => []),
+        this.stashAdapter
+          .getWatchProgress(config, await this.getOptionalCatalogProviderKey())
+          .catch(() => []),
+      ]);
+      favoritePerformers = performers;
+      watchedIds = progress.map((item) => item.id);
+    } catch {
+      // No Stash: the favourite scenes alone.
+    }
+    return this.favoriteScenesService.getSuggested(48, {
+      favoritePerformers,
+      watchedIds,
+    });
+  }
 
   async getContinueWatching(): Promise<HomeRailContentDto> {
     let config: { baseUrl: string; apiKey?: string | null };
@@ -248,45 +311,59 @@ export class HomeService {
   }
 
   /**
-   * The Home banner: the newest scenes in the library, alternating with
-   * random ones not watched yet (new, unwatched, new, ...), each marked
-   * with why it's there. The unwatched ones are older scenes: none from the
-   * Recently Added row. A kind that runs short is filled by the other.
+   * The Home banner: a few of the newest scenes in the library, some from
+   * "More like your favourites" and random ones not watched yet, in a
+   * random order (no new, unwatched, new... pattern), each marked with why
+   * it's there. The order holds for a while, so a refresh doesn't reshuffle
+   * the banner under the viewer. A kind that runs short is filled by the
+   * others.
    */
   async getHero(): Promise<HomeHeroDto> {
-    const [recent, unwatched] = await Promise.all([
+    const [recent, unwatched, suggested] = await Promise.all([
       this.getRecentlyAdded(),
       this.getUnwatchedPicks(),
+      this.getSuggested(HomeService.HERO_FOR_YOU_POOL).catch(
+        () => ({ items: [] }) as unknown as SuggestedScenesDto,
+      ),
     ]);
-    const recentIds = new Set(recent.items.map((item) => item.id));
+    const seed = String(
+      Math.floor(Date.now() / HomeService.HERO_UNWATCHED_TTL_MS),
+    );
+    const shuffled = <T extends { id: string }>(items: T[]): T[] =>
+      [...items].sort(
+        (a, b) => seededRank(seed, a.id) - seededRank(seed, b.id),
+      );
+
     const queues: Record<HomeHeroItemDto['heroReason'], HomeRailItemDto[]> = {
       NEW: [...recent.items],
-      UNWATCHED: unwatched.filter((item) => !recentIds.has(item.id)),
+      FOR_YOU: shuffled(
+        suggested.items.map((item) => this.toLocalLibraryRailItem(item)),
+      ),
+      UNWATCHED: shuffled(unwatched),
     };
     const items: HomeHeroItemDto[] = [];
     const seen = new Set<string>();
-    const take = (reason: HomeHeroItemDto['heroReason']): boolean => {
-      for (
-        let item = queues[reason].shift();
-        item;
-        item = queues[reason].shift()
-      ) {
+    const take = (reason: HomeHeroItemDto['heroReason'], most: number) => {
+      let taken = 0;
+      while (taken < most && items.length < HomeService.HERO_SLIDES) {
+        const item = queues[reason].shift();
+        if (!item) {
+          break;
+        }
         if (!seen.has(item.id)) {
           seen.add(item.id);
           items.push({ ...item, heroReason: reason });
-          return true;
+          taken += 1;
         }
       }
-      return false;
     };
-    while (items.length < HomeService.HERO_SLIDES) {
-      const preferred = items.length % 2 === 0 ? 'NEW' : 'UNWATCHED';
-      const other = preferred === 'NEW' ? 'UNWATCHED' : 'NEW';
-      if (!take(preferred) && !take(other)) {
-        break;
-      }
-    }
-    return { items };
+    take('NEW', HomeService.HERO_NEW);
+    take('FOR_YOU', HomeService.HERO_FOR_YOU);
+    take('UNWATCHED', HomeService.HERO_SLIDES);
+    // Short of one kind: the others make up the number.
+    take('FOR_YOU', HomeService.HERO_SLIDES);
+    take('NEW', HomeService.HERO_SLIDES);
+    return { items: shuffled(items) };
   }
 
   /**
@@ -1447,4 +1524,14 @@ export class HomeService {
       return null;
     }
   }
+}
+
+/** A stable random-looking rank for an id: the same seed, the same order. */
+function seededRank(seed: string, id: string): number {
+  let hash = 2166136261;
+  for (const char of `${seed}:${id}`) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
 }

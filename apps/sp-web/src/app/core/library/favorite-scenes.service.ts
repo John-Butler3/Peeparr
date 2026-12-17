@@ -93,18 +93,12 @@ export class FavoriteScenesService {
     });
   }
 
-  /** The favourites, newest first, as scene cards. */
-  getScenes(limit = 24): Observable<LibrarySceneItem[]> {
-    return this.http!.get<{ items: LibrarySceneItem[] }>('/api/library/favorites/scenes', {
-      params: { limit },
-    }).pipe(map((response) => response.items));
-  }
-
-  /** Library scenes sharing the favourites' performers and tags. */
-  getSuggested(limit = 24): Observable<SuggestedScenesResponse> {
-    return this.http!.get<SuggestedScenesResponse>('/api/library/suggested', {
-      params: { limit },
-    });
+  /**
+   * "More like your favourites": library scenes sharing performers and tags
+   * with the favourite scenes and performers (watched scenes count for less).
+   */
+  getSuggested(): Observable<SuggestedScenesResponse> {
+    return this.http!.get<SuggestedScenesResponse>('/api/home/suggested');
   }
 
   private load(): void {
