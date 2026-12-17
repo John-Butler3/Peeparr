@@ -260,6 +260,20 @@
             @if (hasStashCopy(scene)) {
               <button
                 type="button"
+                class="pill favorite-pill"
+                data-testid="scene-favorite"
+                [class.is-favorite]="favoriteScenes.isFavorite(stashCopyIds(scene)[0])"
+                [attr.aria-pressed]="favoriteScenes.isFavorite(stashCopyIds(scene)[0])"
+                (click)="favoriteScenes.toggle(stashCopyIds(scene)[0], scene.id)"
+              >
+                @if (favoriteScenes.isFavorite(stashCopyIds(scene)[0])) {
+                  <i class="pi pi-heart-fill" aria-hidden="true"></i> Favourite
+                } @else {
+                  <i class="pi pi-heart" aria-hidden="true"></i> Favourite
+                }
+              </button>
+              <button
+                type="button"
                 class="pill"
                 data-testid="scene-add-to-series"
                 (click)="openSeriesDialog()"

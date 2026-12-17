@@ -151,3 +151,59 @@ describe('LibrarySceneQueryService similar scenes (by tags)', () => {
     expect(queryRaw).not.toHaveBeenCalled();
   });
 });
+
+describe('LibrarySceneQueryService favourites first', () => {
+  it('lists the favourites first, newest favourite first, paging on into the rest', async () => {
+    const all = ['f1', 'f2', 'f3', 'a', 'b', 'c'];
+    const findMany = jest.fn(
+      async (args: { where: unknown; skip?: number; take?: number }) => {
+        const and = (
+          args.where as {
+            AND: Array<{ stashSceneId?: { in?: string[]; notIn?: string[] } }>;
+          }
+        ).AND;
+        const filter = and[1].stashSceneId!;
+        if (filter.in) {
+          // Only f1 and f3 match the page's filters.
+          return ['f3', 'f1']
+            .filter((id) => filter.in!.includes(id))
+            .map((stashSceneId) => ({ stashSceneId }));
+        }
+        return all
+          .filter((id) => !filter.notIn!.includes(id) && id !== 'f2')
+          .slice(args.skip, (args.skip ?? 0) + (args.take ?? 0))
+          .map((stashSceneId) => ({
+            stashSceneId,
+            title: stashSceneId,
+            viewUrl: '',
+          }));
+      },
+    );
+    const service = new LibrarySceneQueryService({
+      favoriteScene: {
+        findMany: jest.fn(async () => [
+          { sceneId: 'f1' },
+          { sceneId: 'f2' },
+          { sceneId: 'f3' },
+        ]),
+      },
+      librarySceneIndex: {
+        findMany,
+        aggregate: jest.fn(async () => ({
+          _count: { _all: 5 },
+          _max: { lastSyncedAt: null },
+        })),
+      },
+    } as unknown as PrismaService);
+    jest
+      .spyOn(service, 'getScenesByIds')
+      .mockImplementation(async (ids) => ids.map((id) => ({ id }) as never));
+
+    const first = await service.getScenesFeed(1, 3, { sort: 'FAVORITES' });
+    const second = await service.getScenesFeed(2, 3, { sort: 'FAVORITES' });
+
+    expect(first.items.map((item) => item.id)).toEqual(['f1', 'f3', 'a']);
+    expect(second.items.map((item) => item.id)).toEqual(['b', 'c']);
+    expect(second.hasMore).toBe(false);
+  });
+});

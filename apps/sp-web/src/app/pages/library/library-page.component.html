@@ -52,15 +52,18 @@
   @if (searchActive()) {
     <app-library-search [query]="searchInput()" />
   } @else {
-    <section class="controls-shell app-section-panel app-control-shell" aria-label="Library controls">
+    <section
+      class="controls-shell app-section-panel app-control-shell"
+      aria-label="Library controls"
+    >
       <div class="controls-header app-control-shell__header">
         <span class="controls-title app-control-title">Local Library</span>
 
-        <div class="app-sort-toggle-group" role="group" aria-label="Sort by release date">
+        <div class="app-sort-toggle-group" role="group" aria-label="Sort">
           <button
             type="button"
             class="app-sort-toggle-option"
-            [class.active]="selectedDirection() === 'DESC'"
+            [class.active]="selectedSort() !== 'FAVORITES' && selectedDirection() === 'DESC'"
             (click)="onDirectionChanged('DESC')"
           >
             Latest
@@ -68,10 +71,19 @@
           <button
             type="button"
             class="app-sort-toggle-option"
-            [class.active]="selectedDirection() === 'ASC'"
+            [class.active]="selectedSort() !== 'FAVORITES' && selectedDirection() === 'ASC'"
             (click)="onDirectionChanged('ASC')"
           >
             Oldest
+          </button>
+          <button
+            type="button"
+            class="app-sort-toggle-option"
+            data-testid="library-sort-favorites"
+            [class.active]="selectedSort() === 'FAVORITES'"
+            (click)="onSortChanged('FAVORITES')"
+          >
+            <i class="pi pi-heart-fill" aria-hidden="true"></i> Favourites
           </button>
         </div>
 
@@ -85,7 +97,10 @@
             (click)="toggleFiltersExpanded()"
           >
             Filters
-            <i [class]="filtersExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" aria-hidden="true"></i>
+            <i
+              [class]="filtersExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+              aria-hidden="true"
+            ></i>
           </button>
           <button
             type="button"

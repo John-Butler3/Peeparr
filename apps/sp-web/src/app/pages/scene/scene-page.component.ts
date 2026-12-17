@@ -33,6 +33,7 @@ import { SceneCardComponent } from '../../shared/scene-card/scene-card.component
 import { SceneRequestModalComponent } from '../../shared/scene-request-modal/scene-request-modal.component';
 import { SceneStatusBadgeComponent } from '../../shared/scene-status-badge/scene-status-badge.component';
 import { PlayerDetails, PlayerService } from '../../core/player/player.service';
+import { FavoriteScenesService } from '../../core/library/favorite-scenes.service';
 import { WatchProgressService } from '../../core/player/watch-progress.service';
 import {
   libraryUpNextItem,
@@ -99,6 +100,7 @@ export class ScenePageComponent implements OnInit, OnDestroy {
   private readonly libraryService = inject(LibraryService);
   private readonly libraryDeletion = inject(LibraryDeletionService);
   protected readonly watchProgress = inject(WatchProgressService);
+  protected readonly favoriteScenes = inject(FavoriteScenesService);
   private seriesSubscription: Subscription | null = null;
   private upNextSubscription: Subscription | null = null;
   private previousFocusedElement: HTMLElement | null = null;

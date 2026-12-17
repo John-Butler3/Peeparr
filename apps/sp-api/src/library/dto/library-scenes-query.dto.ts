@@ -13,6 +13,8 @@ export const LIBRARY_SCENE_SORT_VALUES = [
   'UPDATED_AT',
   'TITLE',
   'RELEASE_DATE',
+  /** Favourite scenes first (newest favourite first), then the rest by release date. */
+  'FAVORITES',
 ] as const;
 export type LibrarySceneSort = (typeof LIBRARY_SCENE_SORT_VALUES)[number];
 
