@@ -146,7 +146,15 @@
             [attr.data-testid]="item.route === '/settings' ? 'settings-nav-link' : null"
             [attr.title]="collapsed() ? item.label : null"
           >
-            <span class="icon" aria-hidden="true"><i [class]="item.icon"></i></span>
+            <span class="icon" aria-hidden="true">
+              <i [class]="item.icon"></i>
+              @if (item.route === '/acquisition' && downloadActivity.active()) {
+                <app-download-ring
+                  data-testid="acquisition-download-ring"
+                  [progress]="downloadActivity.progress()"
+                />
+              }
+            </span>
             <span class="nav-label">{{ item.label }}</span>
             @if (item.route === '/settings' && degradedState()) {
               <span class="nav-badge" data-testid="settings-nav-indicator">Repair</span>
@@ -319,7 +327,15 @@
         [attr.aria-hidden]="libraryTrayOpen() ? 'true' : null"
         (click)="closeMoreMenu()"
       >
-        <span class="icon" aria-hidden="true"><i [class]="item.icon"></i></span>
+        <span class="icon" aria-hidden="true">
+          <i [class]="item.icon"></i>
+          @if (item.route === '/acquisition' && downloadActivity.active()) {
+            <app-download-ring
+              data-testid="mobile-acquisition-download-ring"
+              [progress]="downloadActivity.progress()"
+            />
+          }
+        </span>
         <span class="mobile-nav-label">{{ item.label }}</span>
       </a>
     }

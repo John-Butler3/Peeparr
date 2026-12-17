@@ -21,10 +21,11 @@ a {
   --app-section-bg: color-mix(in srgb, var(--surface-elevated) 94%, var(--surface-1));
 }
 
-.eyebrow {
-  display: inline-flex;
+.queue-title {
+  display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.55rem;
+  font-size: 1.25rem;
 }
 
 .live-dot {
@@ -161,6 +162,8 @@ a {
 }
 
 .card-title {
+  // Release names come without spaces.
+  overflow-wrap: anywhere;
   font-size: 1.08rem;
   line-height: 1.25;
 }
@@ -237,13 +240,35 @@ a {
   outline-offset: 3px;
 }
 
+// Smaller screens: a small picture beside the details, not a big one above.
 @media (max-width: 860px) {
   .queue-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.6rem;
+  }
+
+  .card-art-link {
+    align-self: start;
   }
 
   .card-art {
-    aspect-ratio: 16 / 9;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+
+  .card-title {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .queue-shell {
+    --app-section-padding: 0.7rem;
+  }
+
+  .queue-card {
+    grid-template-columns: 88px minmax(0, 1fr);
   }
 }
 

@@ -2,13 +2,12 @@
   <section class="queue-shell app-section-panel" data-testid="download-queue">
     <div class="app-section-head">
       <div class="app-section-head__copy">
-        <p class="eyebrow app-page-eyebrow">
-          <span class="live-dot" aria-hidden="true"></span>Live from Whisparr
-        </p>
-        <h2>Download queue</h2>
+        <h2 class="queue-title">
+          <span class="live-dot" aria-hidden="true" title="Live from Whisparr"></span>Downloads
+        </h2>
         <p class="app-section-copy">
           @if (items().length > 0) {
-            {{ summary() }}, updated every few seconds.
+            {{ summary() }}
           } @else {
             Nothing is downloading right now.
           }

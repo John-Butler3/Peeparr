@@ -137,7 +137,7 @@ export class AcquisitionPageComponent implements OnInit, AfterViewInit, OnDestro
     return [
       {
         lifecycle: 'ANY',
-        label: 'All Tracked',
+        label: 'All',
         count: totalTracked,
         description:
           totalTracked === 0
@@ -148,20 +148,6 @@ export class AcquisitionPageComponent implements OnInit, AfterViewInit, OnDestro
         tone: 'overview',
       },
       {
-        lifecycle: 'FAILED',
-        label: 'Failed',
-        count: this.countForLifecycle('FAILED'),
-        description: 'Problems that need recovery or a retry in Whisparr.',
-        tone: 'attention',
-      },
-      {
-        lifecycle: 'IMPORT_PENDING',
-        label: 'Awaiting Import',
-        count: this.countForLifecycle('IMPORT_PENDING'),
-        description: 'Downloaded in Whisparr and waiting to show up in Stash.',
-        tone: 'pending',
-      },
-      {
         lifecycle: 'DOWNLOADING',
         label: 'Downloading',
         count: this.countForLifecycle('DOWNLOADING'),
@@ -169,11 +155,25 @@ export class AcquisitionPageComponent implements OnInit, AfterViewInit, OnDestro
         tone: 'active',
       },
       {
+        lifecycle: 'IMPORT_PENDING',
+        label: 'Importing',
+        count: this.countForLifecycle('IMPORT_PENDING'),
+        description: 'Downloaded in Whisparr and waiting to show up in Stash.',
+        tone: 'pending',
+      },
+      {
         lifecycle: 'REQUESTED',
         label: 'Requested',
         count: this.countForLifecycle('REQUESTED'),
         description: 'Tracked in Whisparr and still waiting to start.',
         tone: 'passive',
+      },
+      {
+        lifecycle: 'FAILED',
+        label: 'Failed',
+        count: this.countForLifecycle('FAILED'),
+        description: 'Problems that need recovery or a retry in Whisparr.',
+        tone: 'attention',
       },
     ];
   });
@@ -311,46 +311,6 @@ export class AcquisitionPageComponent implements OnInit, AfterViewInit, OnDestro
       default:
         return counts.REQUESTED + counts.DOWNLOADING + counts.IMPORT_PENDING + counts.FAILED;
     }
-  }
-
-  protected pageSummaryText(): string {
-    const totalTracked = this.countForLifecycle('ANY');
-    const failedCount = this.countForLifecycle('FAILED');
-    const selectedLifecycle = this.selectedLifecycle();
-
-    if (selectedLifecycle === 'ANY') {
-      if (totalTracked === 0) {
-        return 'Nothing is active right now. New requests begin in Scenes and completed imports continue in Library.';
-      }
-
-      if (failedCount > 0) {
-        return `${this.countLabel(failedCount, 'scene')} need attention first. The remaining sections show what is still progressing normally.`;
-      }
-
-      return `${this.countLabel(totalTracked, 'scene')} are moving through Whisparr and toward your library right now.`;
-    }
-
-    return `${this.total()} ${this.filterLabel(selectedLifecycle).toLowerCase()} scenes match the current focus.`;
-  }
-
-  protected sectionIntroTitle(): string {
-    const selectedLifecycle = this.selectedLifecycle();
-
-    if (selectedLifecycle === 'ANY') {
-      return 'Look here first, then work down the pipeline';
-    }
-
-    return `${this.filterLabel(selectedLifecycle)} focus`;
-  }
-
-  protected sectionIntroCopy(): string {
-    const selectedLifecycle = this.selectedLifecycle();
-
-    if (selectedLifecycle === 'ANY') {
-      return 'Failed scenes surface first, then import handoff work, active downloads, and passive queued requests.';
-    }
-
-    return this.lifecycleDescription(selectedLifecycle);
   }
 
   protected lifecycleHelperText(item: AcquisitionSceneItem): string {

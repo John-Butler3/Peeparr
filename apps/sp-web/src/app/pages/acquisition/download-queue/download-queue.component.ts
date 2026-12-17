@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AcquisitionService } from '../../../core/api/acquisition.service';
 import { AcquisitionQueueItem } from '../../../core/api/acquisition.types';
+import { DownloadActivityService } from '../../../core/api/download-activity.service';
 
 /** How often the list is read again while the page is showing. */
 const REFRESH_MS = 5000;
@@ -33,6 +34,7 @@ export class DownloadQueueComponent {
   @Input() returnTo: string | null = null;
 
   private readonly acquisition = inject(AcquisitionService);
+  private readonly activity = inject(DownloadActivityService);
 
   protected readonly items = signal<AcquisitionQueueItem[]>([]);
   protected readonly available = signal(false);
@@ -78,6 +80,8 @@ export class DownloadQueueComponent {
     }
     this.request = this.acquisition.getQueue().subscribe({
       next: (response) => {
+        // The ring on the Acquisition icon keeps up with this list.
+        this.activity.update(response);
         this.available.set(response.available);
         this.items.set(response.items);
         this.loaded.set(true);

@@ -175,7 +175,8 @@ describe('RuntimeHealthService', () => {
   it('shares one runtime-health source across shell and acquisition and updates both together', async () => {
     const refreshResponses = [HEALTHY_RUNTIME_HEALTH, buildWhisparrDegradedRuntimeHealth()];
     const httpClient = {
-      get: vi.fn(),
+      // (The shell's download ring reads the queue: nothing downloading.)
+      get: vi.fn(() => of({ available: false, items: [] })),
       post: vi.fn(() => of(refreshResponses.shift() ?? HEALTHY_RUNTIME_HEALTH)),
     };
     const setupService = {

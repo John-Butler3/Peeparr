@@ -72,18 +72,18 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'acquisition',
     route: '/acquisition',
-    targets: ['.summary-shell', ...nav('/acquisition')],
+    targets: ['app-download-queue section', '.summary-shell', ...nav('/acquisition')],
     eyebrow: 'Step 3 of 4',
     title: 'Follow the download',
-    text: 'Acquisition follows every request: requested, downloading, importing, and any that failed, with a way to retry.',
+    text: "Acquisition shows what's downloading first: how far along each download is and how long is left. While anything downloads, a small ring on the Acquisition icon fills up.",
   },
   {
     id: 'queue',
     route: '/acquisition',
-    targets: ['app-download-queue section'],
+    targets: ['.summary-shell'],
     optional: true,
-    title: 'Live from Whisparr',
-    text: 'The download queue shows how far along each download is, how long is left and when it should finish.',
+    title: 'Your requests',
+    text: 'Below that, every request, filtered by where it is: downloading, importing, requested or failed.',
   },
   {
     id: 'watch',
