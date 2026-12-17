@@ -41,6 +41,54 @@ p {
   font-size: 0.85rem;
 }
 
+// Favourite heart: always there once it's a favourite; otherwise only when
+// the pointer is over the card (on a touch screen, from the scene's page).
+.favorite-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.favorite-button i {
+  font-size: 0.9rem;
+}
+
+.favorite-button.is-favorite {
+  opacity: 1;
+  color: var(--yt-red, #ff0033);
+}
+
+.favorite-button:focus-visible {
+  opacity: 1;
+}
+
+.favorite-button:active {
+  transform: scale(0.88);
+}
+
+@media (hover: hover) {
+  :host(:hover) .favorite-button {
+    opacity: 1;
+  }
+
+  .favorite-button:hover {
+    transform: scale(1.08);
+  }
+}
+
 // Duration badge, bottom-right of the thumbnail.
 .media-footer {
   display: flex;

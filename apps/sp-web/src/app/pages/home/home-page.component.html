@@ -208,6 +208,111 @@
     </section>
   }
 
+  @if (favoriteSceneItems().length > 0) {
+    <section class="rail-section" data-testid="home-favorite-scenes">
+      <header class="rail-head">
+        <div class="rail-copy">
+          <p class="rail-kicker">Favourites</p>
+          <h2>Scenes you love</h2>
+        </div>
+
+        <div class="rail-actions app-action-row">
+          <a class="see-all-link" [routerLink]="['/library']" [queryParams]="{ sort: 'FAVORITES' }">
+            See all
+          </a>
+          <button
+            type="button"
+            class="scroll-button"
+            (click)="scrollRail('favorite-scenes', 'prev')"
+            aria-label="Scroll Favourites left"
+          >
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="scroll-button"
+            (click)="scrollRail('favorite-scenes', 'next')"
+            aria-label="Scroll Favourites right"
+          >
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="rail-viewport" #railViewport data-rail-id="favorite-scenes">
+        <div class="rail-track">
+          @for (item of favoriteSceneItems(); track item.id) {
+            <app-scene-card
+              class="rail-card"
+              [item]="item"
+              variant="rail"
+              [playable]="true"
+              previewKind="local"
+              playSize="large"
+              [primaryLinkMode]="item.activeCatalogSceneId ? 'scene' : 'local'"
+              [sceneRouteId]="item.activeCatalogSceneId"
+              [sceneQueryParams]="{ returnTo: currentRouteUrl() }"
+              (play)="playScene($event)"
+            />
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (suggestedItems().length > 0) {
+    <section class="rail-section" data-testid="home-suggested">
+      <header class="rail-head">
+        <div class="rail-copy">
+          <p class="rail-kicker">Suggested for you</p>
+          <h2>More like your favourites</h2>
+          @if (suggestedNote(); as note) {
+            <p class="rail-note">{{ note }}</p>
+          }
+        </div>
+
+        <div class="rail-actions app-action-row">
+          <button
+            type="button"
+            class="scroll-button"
+            (click)="scrollRail('suggested', 'prev')"
+            aria-label="Scroll Suggested for you left"
+          >
+            <i class="pi pi-angle-left" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="scroll-button"
+            (click)="scrollRail('suggested', 'next')"
+            aria-label="Scroll Suggested for you right"
+          >
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="rail-viewport" #railViewport data-rail-id="suggested">
+        <div class="rail-track">
+          @for (item of suggestedItems(); track item.id) {
+            <app-scene-card
+              class="rail-card"
+              [item]="item"
+              variant="rail"
+              [playable]="true"
+              previewKind="local"
+              playSize="large"
+              [primaryLinkMode]="item.activeCatalogSceneId ? 'scene' : 'local'"
+              [sceneRouteId]="item.activeCatalogSceneId"
+              [sceneQueryParams]="{ returnTo: currentRouteUrl() }"
+              [footerBadgeLabel]="item.reason"
+              (play)="playScene($event)"
+            />
+          }
+        </div>
+      </div>
+    </section>
+  }
+
   <!-- ThePornDB's popular scenes (read from its members' homepage when a TPDB
        website login is saved in Settings > Integrations). -->
   @if (popularItems().length > 0) {

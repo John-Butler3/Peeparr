@@ -23,6 +23,22 @@
     <span sceneCardTopRight class="top-badge">{{ badge.label }}</span>
   }
 
+  @if (favoritable()) {
+    <button
+      type="button"
+      sceneCardTopRight
+      class="favorite-button"
+      data-testid="scene-card-favorite"
+      [class.is-favorite]="isFavorite()"
+      [attr.aria-pressed]="isFavorite()"
+      [attr.aria-label]="isFavorite() ? 'Remove from favourites' : 'Add to favourites'"
+      [title]="isFavorite() ? 'Remove from favourites' : 'Add to favourites'"
+      (click)="toggleFavorite($event)"
+    >
+      <i [class]="isFavorite() ? 'pi pi-heart-fill' : 'pi pi-heart'" aria-hidden="true"></i>
+    </button>
+  }
+
   @if (showMarkWatched) {
     <button
       type="button"

@@ -272,6 +272,11 @@ app-scene-chapters {
   background: var(--yt-chip-hover);
 }
 
+// Favourite: the heart turns red.
+.pill.favorite-pill.is-favorite i {
+  color: var(--yt-red, #ff0033);
+}
+
 // Deleting for good: red.
 .pill.pill-danger {
   color: #ff6b62;

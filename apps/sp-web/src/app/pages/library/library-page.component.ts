@@ -96,6 +96,7 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
     { value: 'UPDATED_AT', label: 'Recently Updated' },
     { value: 'CREATED_AT', label: 'Recently Added' },
     { value: 'TITLE', label: 'Title' },
+    { value: 'FAVORITES', label: 'Favourites first' },
   ];
   protected static readonly TAG_MATCH_OPTIONS: Array<{
     value: LibraryTagMatchMode;
@@ -290,7 +291,8 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
       nextValue !== 'UPDATED_AT' &&
       nextValue !== 'CREATED_AT' &&
       nextValue !== 'RELEASE_DATE' &&
-      nextValue !== 'TITLE'
+      nextValue !== 'TITLE' &&
+      nextValue !== 'FAVORITES'
     ) {
       return;
     }
@@ -309,10 +311,15 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.selectedDirection() === nextValue) {
+    // Latest / Oldest from Favourites: back to release date.
+    const fromFavorites = this.selectedSort() === 'FAVORITES';
+    if (this.selectedDirection() === nextValue && !fromFavorites) {
       return;
     }
 
+    if (fromFavorites) {
+      this.selectedSort.set('RELEASE_DATE');
+    }
     this.selectedDirection.set(nextValue);
     this.syncUrlWithCurrentFilters(false);
     this.resetFeedAndReload();
@@ -442,6 +449,8 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected sortSummaryShort(): string {
     switch (this.selectedSort()) {
+      case 'FAVORITES':
+        return 'Favourites first';
       case 'TITLE':
         return this.selectedDirection() === 'ASC' ? 'Title A-Z' : 'Title Z-A';
       case 'CREATED_AT':
@@ -635,7 +644,6 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-
   private formatDateTime(value: string | null): string {
     if (!value) {
       return 'Unknown';
@@ -817,7 +825,8 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
       sortParam === 'UPDATED_AT' ||
       sortParam === 'CREATED_AT' ||
       sortParam === 'RELEASE_DATE' ||
-      sortParam === 'TITLE'
+      sortParam === 'TITLE' ||
+      sortParam === 'FAVORITES'
         ? sortParam
         : LibraryPageComponent.DEFAULT_SORT;
     const directionParam = queryParamMap.get('dir');
@@ -878,8 +887,7 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
     );
     const performers = this.dedupeStrings(rawPerformerIds).map((id) => ({
       id,
-      label:
-        rawPerformerNames[rawPerformerIds.indexOf(id)] || previousPerformers.get(id) || id,
+      label: rawPerformerNames[rawPerformerIds.indexOf(id)] || previousPerformers.get(id) || id,
     }));
 
     return {

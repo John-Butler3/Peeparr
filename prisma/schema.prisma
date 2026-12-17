@@ -348,6 +348,16 @@ model FavoritePerformer {
   createdAt   DateTime @default(now())
 }
 
+/// A library scene marked as a favourite (its Stash scene id). Kept if the
+/// scene leaves the index, so it comes back as a favourite if re-added.
+model FavoriteScene {
+  id        String   @id @default(cuid())
+  sceneId   String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model FavoriteStudio {
   id        String   @id @default(cuid())
   /// External studio id from the instance's currently active catalog provider (StashDB/FansDB/TPDB).

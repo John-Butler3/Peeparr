@@ -123,6 +123,20 @@
           }
 
           <div class="action-pills">
+            <button
+              type="button"
+              class="pill favorite-pill"
+              data-testid="local-scene-favorite"
+              [class.is-favorite]="favoriteScenes.isFavorite(scene.id)"
+              [attr.aria-pressed]="favoriteScenes.isFavorite(scene.id)"
+              (click)="favoriteScenes.toggle(scene.id, scene.activeCatalogSceneId)"
+            >
+              @if (favoriteScenes.isFavorite(scene.id)) {
+                <i class="pi pi-heart-fill" aria-hidden="true"></i> Favourite
+              } @else {
+                <i class="pi pi-heart" aria-hidden="true"></i> Favourite
+              }
+            </button>
             <button type="button" class="pill" (click)="openSeriesDialog()">
               <i class="pi pi-list" aria-hidden="true"></i> Save to series
             </button>

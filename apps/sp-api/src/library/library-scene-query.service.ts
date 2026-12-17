@@ -64,6 +64,9 @@ export class LibrarySceneQueryService {
   ): Promise<LibraryScenesFeedDto> {
     const normalizedFilters = this.normalizeFilters(filters);
     const where = this.buildWhere(normalizedFilters);
+    if (normalizedFilters.sort === 'FAVORITES') {
+      return this.getFavoritesFirstFeed(page, perPage, where);
+    }
     const orderBy = this.buildOrderBy(
       normalizedFilters.sort,
       normalizedFilters.direction,
@@ -95,6 +98,63 @@ export class LibrarySceneQueryService {
       hasMore: page * perPage < total,
       latestSyncAt: aggregate._max.lastSyncedAt,
       items: rows.map((row) => this.toSceneFeedItem(row)),
+    };
+  }
+
+  /**
+   * Favourites first (newest favourite first), then every other scene by
+   * release date, newest first: one list, paged across the two.
+   */
+  private async getFavoritesFirstFeed(
+    page: number,
+    perPage: number,
+    where: Prisma.LibrarySceneIndexWhereInput,
+  ): Promise<LibraryScenesFeedDto> {
+    const favoriteIds = (
+      await this.prisma.favoriteScene.findMany({
+        orderBy: { createdAt: 'desc' },
+        select: { sceneId: true },
+      })
+    ).map((favorite) => favorite.sceneId);
+    const [matching, aggregate] = await Promise.all([
+      this.prisma.librarySceneIndex.findMany({
+        where: { AND: [where, { stashSceneId: { in: favoriteIds } }] },
+        select: { stashSceneId: true },
+      }),
+      this.prisma.librarySceneIndex.aggregate({
+        where,
+        _count: { _all: true },
+        _max: { lastSyncedAt: true },
+      }),
+    ]);
+    const matched = new Set(matching.map((row) => row.stashSceneId));
+    const favorites = favoriteIds.filter((id) => matched.has(id));
+
+    const offset = (page - 1) * perPage;
+    const favoritePage = favorites.slice(offset, offset + perPage);
+    const room = perPage - favoritePage.length;
+    const rest =
+      room > 0
+        ? await this.prisma.librarySceneIndex.findMany({
+            where: { AND: [where, { stashSceneId: { notIn: favorites } }] },
+            orderBy: this.buildOrderBy('RELEASE_DATE', 'DESC'),
+            skip: Math.max(0, offset - favorites.length),
+            take: room,
+            select: librarySceneListSelect,
+          })
+        : [];
+    const total = aggregate._count._all;
+
+    return {
+      total,
+      page,
+      perPage,
+      hasMore: page * perPage < total,
+      latestSyncAt: aggregate._max.lastSyncedAt,
+      items: [
+        ...(await this.getScenesByIds(favoritePage)),
+        ...rest.map((row) => this.toSceneFeedItem(row)),
+      ],
     };
   }
 
@@ -428,6 +488,7 @@ export class LibrarySceneQueryService {
       case 'TITLE':
         return [{ title: order }, { stashSceneId: 'asc' }];
       case 'RELEASE_DATE':
+      case 'FAVORITES': // (Favourites first is done by getFavoritesFirstFeed.)
         return [
           { releaseDate: order },
           { title: 'asc' },

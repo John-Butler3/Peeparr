@@ -13,6 +13,7 @@ import { SceneStatusBadgeComponent } from '../scene-status-badge/scene-status-ba
 import { Observable } from 'rxjs';
 import { ScenePreviewService, ScenePreviewSource } from './scene-preview.service';
 import { WatchProgressService } from '../../core/player/watch-progress.service';
+import { FavoriteScenesService } from '../../core/library/favorite-scenes.service';
 
 export interface SceneCardItem extends SceneCardShellItem {
   id: string;
@@ -60,6 +61,7 @@ export class SceneCardComponent {
   private readonly router = inject(Router);
   private readonly previewService = inject(ScenePreviewService);
   private readonly watchProgress = inject(WatchProgressService);
+  private readonly favoriteScenes = inject(FavoriteScenesService);
   private previewLoaderCache: {
     key: string;
     loader: () => Observable<ScenePreviewSource | null>;
@@ -88,6 +90,22 @@ export class SceneCardComponent {
   @Output() request = new EventEmitter<SceneRequestContext>();
   @Output() play = new EventEmitter<string>();
   @Output() markWatched = new EventEmitter<string>();
+
+  /** A heart for scenes with a copy in the library (the ones that can be favourites). */
+  protected favoritable(): boolean {
+    return this.previewKind !== null && this.isInLibrary();
+  }
+
+  protected isFavorite(): boolean {
+    return this.favoriteScenes.isFavorite(this.item.id);
+  }
+
+  protected toggleFavorite(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const linked = (this.item as { activeCatalogSceneId?: string | null }).activeCatalogSceneId;
+    this.favoriteScenes.toggle(this.item.id, linked ?? this.sceneRouteId ?? null);
+  }
 
   protected shellVariant(): 'default' | 'rail' {
     return this.variant === 'rail' ? 'rail' : 'default';

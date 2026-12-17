@@ -24,6 +24,7 @@ import {
 } from '../../core/player/player-details.util';
 import { PlayerDetails, PlayerService } from '../../core/player/player.service';
 import { SceneMarker } from '../../core/api/discover.types';
+import { FavoriteScenesService } from '../../core/library/favorite-scenes.service';
 import { WatchProgressService } from '../../core/player/watch-progress.service';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
 import { InlinePlayerComponent } from '../../shared/inline-player/inline-player.component';
@@ -75,6 +76,7 @@ export class LocalScenePageComponent implements OnInit, OnDestroy {
   protected readonly chapterMarkers = signal<SceneMarker[]>([]);
   @ViewChild('player') private player?: InlinePlayerComponent;
   protected readonly watchProgress = inject(WatchProgressService);
+  protected readonly favoriteScenes = inject(FavoriteScenesService);
   protected readonly markingUnwatched = signal(false);
   private paramSubscription: Subscription | null = null;
   private loadSubscription: Subscription | null = null;
