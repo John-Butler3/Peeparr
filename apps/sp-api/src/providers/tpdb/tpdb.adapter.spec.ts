@@ -762,6 +762,55 @@ describe('TpdbAdapter', () => {
     ).toBe(true);
   });
 
+  it('never asks TPDB for more than 25 scenes at once (it refuses more)', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      const asked = Number(new URL(url).searchParams.get('per_page'));
+      if (asked > 25) {
+        return Promise.resolve(jsonResponse(422, { message: 'too many' }));
+      }
+      const data = Array.from({ length: asked }, (_, i) => ({
+        id: `${url.length}-${i}`,
+        title: 't',
+        date: '2026-01-01',
+        duration: null,
+      }));
+      return Promise.resolve(jsonResponse(200, { data, meta: { total: 500 } }));
+    });
+
+    // Page 3 of several sites: each site's first 72.
+    await adapter.getScenesBySort({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+      page: 3,
+      perPage: 24,
+      sort: 'DATE',
+      direction: 'DESC',
+      studioIds: ['10', '20'],
+    });
+    await adapter.getScenesBySort({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+      page: 1,
+      perPage: 60,
+      sort: 'DATE',
+      direction: 'DESC',
+    });
+
+    const sizes = fetchMock.mock.calls.map(([url]) =>
+      Number(new URL(url as string).searchParams.get('per_page')),
+    );
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(25);
+  });
+
+  it("doesn't count a refused request (a 422) as TPDB being down", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(422, { message: 'bad' }));
+
+    await expect(adapter.getStudioById('st-9', config)).rejects.toThrow(
+      'TPDB provider returned 422.',
+    );
+    expect(runtimeHealthService.recordFailure).not.toHaveBeenCalled();
+  });
+
   it('answers the same lookup again from memory, per API key', async () => {
     fetchMock.mockImplementation(() =>
       Promise.resolve(

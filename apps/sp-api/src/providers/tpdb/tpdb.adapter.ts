@@ -20,6 +20,11 @@ export class TpdbRateLimitedError extends BadGatewayException {
     super('TPDB is rate limiting requests; try again in a moment.');
   }
 }
+/**
+ * TPDB refused the request itself (a 4xx such as 422: a parameter it won't
+ * take). TPDB is up and answering, so it doesn't count against its health.
+ */
+export class TpdbRequestRejectedError extends BadGatewayException {}
 import type { CatalogAdapter } from '../catalog/catalog-adapter.interface';
 import {
   StashdbAdapterBaseConfig,
@@ -63,8 +68,11 @@ import {
 @Injectable()
 export class TpdbAdapter implements CatalogAdapter {
   private static readonly DEFAULT_PAGE_SIZE = 24;
-  /** The most scenes asked for in one request (merging several sites' lists). */
-  private static readonly MAX_PAGE_SIZE = 100;
+  /**
+   * The most scenes TPDB gives in one request: asking for more is refused
+   * outright (422, "The per page field must not be greater than 25").
+   */
+  private static readonly MAX_PAGE_SIZE = 25;
   private static readonly MAX_RATE_LIMIT_RETRIES = 3;
   /** Rate limited with no say for how long: held back this long. */
   private static readonly DEFAULT_RATE_LIMIT_PAUSE_MS = 5_000;
@@ -166,7 +174,10 @@ export class TpdbAdapter implements CatalogAdapter {
       if (!params.q) {
         params.orderBy = 'recently_released';
       }
-      const perPage = config.perPage || TpdbAdapter.DEFAULT_PAGE_SIZE;
+      const perPage = Math.min(
+        config.perPage || TpdbAdapter.DEFAULT_PAGE_SIZE,
+        TpdbAdapter.MAX_PAGE_SIZE,
+      );
       const fetchPage = async (
         siteId: string | null,
         page: number,
@@ -484,7 +495,10 @@ export class TpdbAdapter implements CatalogAdapter {
         return { total: 0, scenes: [] as StashdbScene[] };
       }
 
-      const perPage = config.perPage || TpdbAdapter.DEFAULT_PAGE_SIZE;
+      const perPage = Math.min(
+        config.perPage || TpdbAdapter.DEFAULT_PAGE_SIZE,
+        TpdbAdapter.MAX_PAGE_SIZE,
+      );
       const studioIds = [
         ...new Set(
           (config.studioIds ?? []).map((id) => id.trim()).filter(Boolean),
@@ -1360,6 +1374,12 @@ export class TpdbAdapter implements CatalogAdapter {
       this.logger.error(
         `TPDB returned ${response.status} for ${url}: ${body.slice(0, 500)}`,
       );
+      if (response.status >= 400 && response.status < 500) {
+        this.lastAnsweredAt = Date.now();
+        throw new TpdbRequestRejectedError(
+          `TPDB provider returned ${response.status}.`,
+        );
+      }
       throw new BadGatewayException(
         `TPDB provider returned ${response.status}.`,
       );
@@ -1414,6 +1434,7 @@ export class TpdbAdapter implements CatalogAdapter {
       if (
         trackRuntimeHealth &&
         !(error instanceof TpdbRateLimitedError) &&
+        !(error instanceof TpdbRequestRejectedError) &&
         !(error instanceof NotFoundException)
       ) {
         await this.reportRuntimeFailure(error);
