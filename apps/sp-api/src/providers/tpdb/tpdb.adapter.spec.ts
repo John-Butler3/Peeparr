@@ -99,6 +99,22 @@ describe('TpdbAdapter', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("holds back a while when Cloudflare's 1015 gives no time (not 0s)", async () => {
+    const response = {
+      status: 429,
+      headers: { get: () => null },
+      text: () => Promise.resolve('error code: 1015'),
+    } as unknown as Response;
+
+    const pause = await (
+      adapter as unknown as {
+        rateLimitPauseMs(r: Response): Promise<number>;
+      }
+    ).rateLimitPauseMs(response);
+
+    expect(pause).toBe(12_000);
+  });
+
   it('fails rather than hang when told to wait a long time', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(429, { retry_after: 600 }, { 'retry-after': '600' }),

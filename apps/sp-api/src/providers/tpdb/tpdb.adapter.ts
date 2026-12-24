@@ -75,7 +75,9 @@ export class TpdbAdapter implements CatalogAdapter {
   private static readonly MAX_PAGE_SIZE = 25;
   private static readonly MAX_RATE_LIMIT_RETRIES = 3;
   /** Rate limited with no say for how long: held back this long. */
-  private static readonly DEFAULT_RATE_LIMIT_PAUSE_MS = 5_000;
+  // (Cloudflare's 1015 comes with no say: measured, it lets requests through
+  // again after about 10 seconds.)
+  private static readonly DEFAULT_RATE_LIMIT_PAUSE_MS = 12_000;
   /** Asked to wait longer than this: the request fails rather than hang. */
   private static readonly MAX_RATE_LIMIT_PAUSE_MS = 30_000;
   /**
@@ -94,7 +96,14 @@ export class TpdbAdapter implements CatalogAdapter {
    * Requests to TPDB paced: a burst (a search's pages, a site's scenes, the
    * popular lists) tripped its Cloudflare rate limit and came back empty.
    */
-  private readonly gate = new RequestGate({ concurrency: 3, spacingMs: 120 });
+  // TPDB (its Cloudflare) refuses more than about 20 requests in 10 seconds,
+  // for 10 seconds or so: kept under that, a busy page waits a moment
+  // rather than being refused.
+  private readonly gate = new RequestGate({
+    concurrency: 3,
+    spacingMs: 120,
+    window: { max: 18, ms: 10_000 },
+  });
   /** When TPDB last answered a live request properly. */
   private lastAnsweredAt = 0;
   /** Fresh 5 minutes; then served at once and refreshed behind, up to a day. */
@@ -1402,7 +1411,9 @@ export class TpdbAdapter implements CatalogAdapter {
 
   /** How long TPDB asks to be left alone: Retry-After, or its body's retry_after. */
   private async rateLimitPauseMs(response: Response): Promise<number> {
-    const header = Number(response.headers.get('retry-after'));
+    // (No header is no say, not "0": Number(null) would be 0.)
+    const raw = response.headers.get('retry-after')?.trim();
+    const header = raw ? Number(raw) : NaN;
     if (Number.isFinite(header) && header >= 0) {
       return header * 1000;
     }

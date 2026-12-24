@@ -56,6 +56,29 @@ describe('RequestGate', () => {
     expect(started[2] - started[0]).toBeGreaterThanOrEqual(200);
   });
 
+  it('keeps to so many starts in a window', async () => {
+    jest.useFakeTimers();
+    const gate = new RequestGate({
+      concurrency: 10,
+      spacingMs: 0,
+      window: { max: 3, ms: 1000 },
+    });
+    let started = 0;
+    const runs = [1, 2, 3, 4, 5].map(() =>
+      gate.run(() => {
+        started += 1;
+        return Promise.resolve();
+      }),
+    );
+    await flush();
+    expect(started).toBe(3);
+    await jest.advanceTimersByTimeAsync(999);
+    expect(started).toBe(3);
+    await jest.advanceTimersByTimeAsync(1);
+    await Promise.all(runs);
+    expect(started).toBe(5);
+  });
+
   it('holds everything back during a pause', async () => {
     jest.useFakeTimers();
     const gate = new RequestGate({ concurrency: 3, spacingMs: 0 });
