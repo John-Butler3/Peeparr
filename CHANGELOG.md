@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.12.0](https://github.com/John-Butler3/Peeparr/compare/v1.11.0...v1.12.0) (2026-12-24)
+
+
+### Features
+
+* Favourite scenes, favourites first, and suggestions from them ([f4555e4](https://github.com/John-Butler3/Peeparr/commit/f4555e46737735cbd38070e58812a70b2342844f))
+* Suggestions in the banner, smarter suggestions, a livelier shuffle button ([52231b1](https://github.com/John-Butler3/Peeparr/commit/52231b1f80b17de1346d7c982b05b0cc63a77888))
+* Tour only ever starts once, and iPhone Duo support ([4a67edf](https://github.com/John-Butler3/Peeparr/commit/4a67edfce8c4dbe7b19be763cc31b8cc9ec2b8b3))
+* **upcoming:** A month back, month tabs and day-to-day navigation ([85fc896](https://github.com/John-Butler3/Peeparr/commit/85fc896d07588c0b4842af64a91601f0ac0113ed))
+* **web:** A fresh pick of "More like your favourites" on each return to Home ([8e085bb](https://github.com/John-Butler3/Peeparr/commit/8e085bb1deb9292503edee0791aa8560b45a6772))
+* **web:** Download ring on the Acquisition icon, and a tidier Acquisition page ([1e67edb](https://github.com/John-Butler3/Peeparr/commit/1e67edb92f229ced49b506312fc1098e91f06799))
+* **web:** First-run walkthrough, with a way to skip it ([d3cbd0f](https://github.com/John-Butler3/Peeparr/commit/d3cbd0fa34afe79ae9235e06b6570eb6474cf140))
+* **web:** Full Whisparr download queue on the Acquisition page ([0afff67](https://github.com/John-Butler3/Peeparr/commit/0afff6769894510645242cfe7582c1123d6aaf08))
+
+
+### Bug Fixes
+
+* **api:** Ask TPDB for at most 25 scenes a request ([9ccc174](https://github.com/John-Butler3/Peeparr/commit/9ccc174d49ae69e602c003d45e98df8f26dfc3f0))
+* **api:** Keep under TPDB's rate limit, and wait it out properly ([9f26812](https://github.com/John-Butler3/Peeparr/commit/9f26812f05b488a37aaee884f99165052528b922))
+* **api:** Type the Whisparr queue entries ([db2e72e](https://github.com/John-Butler3/Peeparr/commit/db2e72e7faa6b72dead357f5addb915f2d6ea6cf))
+* **tpdb:** Stop rate limits and health polling marking ThePornDB as failed ([d12fa16](https://github.com/John-Butler3/Peeparr/commit/d12fa16459534662e223a3df7b66c2a6ed490fe9))
+* **web:** Download queue laid out like the rest of the Acquisition page ([59cb338](https://github.com/John-Butler3/Peeparr/commit/59cb3380821c995c2c1bd5bd46a8a6b33a838916))
+* **web:** Glass behind the clock only once the top bar has gone ([6af7117](https://github.com/John-Butler3/Peeparr/commit/6af7117d03fbc6ffa7e77079d389009b08917b2e))
+* **web:** Shuffle icon changes every 8 seconds, not every 2.6 ([04034d1](https://github.com/John-Butler3/Peeparr/commit/04034d1a9518cfd0df3eafe4ac5988cf2d09e9c4))
+
 ## [1.11.0](https://github.com/John-Butler3/Peeparr/compare/v1.10.0...v1.11.0) (2026-12-09)
 
 
