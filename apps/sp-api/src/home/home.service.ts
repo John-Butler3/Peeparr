@@ -1533,5 +1533,13 @@ function seededRank(seed: string, id: string): number {
     hash ^= char.charCodeAt(0);
     hash = Math.imul(hash, 16777619);
   }
+  // Mixed through (murmur3's finaliser): FNV alone barely tells apart ids
+  // that differ only at the end (Stash's are consecutive numbers), so they
+  // came out in nearly their own order.
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
   return hash >>> 0;
 }
