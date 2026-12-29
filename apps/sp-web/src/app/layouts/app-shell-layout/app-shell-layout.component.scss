@@ -307,8 +307,7 @@
   background: var(--yt-hover);
 }
 
-// The page you're on: a stronger tint, bold, a red icon and a red bar on
-// its left edge.
+// The page you're on: a stronger tint, bold and a red icon.
 .nav-item.active {
   background: color-mix(in srgb, var(--text-primary) 14%, transparent);
   font-weight: 700;
@@ -316,17 +315,6 @@
 
 .nav-item.active .icon i {
   color: var(--yt-red, #f03);
-}
-
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--yt-red, #f03);
 }
 
 .nav-item .icon i {

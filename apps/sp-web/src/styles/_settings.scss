@@ -99,15 +99,15 @@ app-settings-page :is(.checklist-item, .check-item, .error-block, .meta-item) {
   box-shadow: none !important;
 }
 
-// Status cards keep a thin coloured edge for their state.
+// Status cards: a thin coloured outline for their state.
 app-settings-page .hero-card.tone-good,
 app-settings-page .summary-card-hero.tone-good {
-  box-shadow: inset 3px 0 0 var(--tone-good-border, #2ba640) !important;
+  box-shadow: inset 0 0 0 1px var(--tone-good-border, #2ba640) !important;
 }
 
 app-settings-page .hero-card.tone-warn,
 app-settings-page .summary-card-hero.tone-warn {
-  box-shadow: inset 3px 0 0 var(--tone-warn-border, #e8a33d) !important;
+  box-shadow: inset 0 0 0 1px var(--tone-warn-border, #e8a33d) !important;
 }
 
 // Small uppercase labels on cards.

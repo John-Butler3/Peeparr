@@ -106,14 +106,6 @@ header p {
   gap: 0.5rem;
 }
 
-.controls-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-primary);
-}
-
 .reset-filters-button {
   padding: 0.38rem 0.68rem;
   border-radius: 999px;
@@ -291,11 +283,6 @@ header p {
 .toggle-inline input {
   inline-size: 1rem;
   block-size: 1rem;
-}
-
-.controls-note {
-  font-size: 0.8rem;
-  color: var(--text-muted);
 }
 
 .sort-note {

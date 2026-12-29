@@ -1,10 +1,6 @@
 <main>
   <header>
     <h1>Scenes</h1>
-    <p>
-      Browse the catalog provider configured for this Peeparr instance and keep lightweight
-      acquisition status badges in view.
-    </p>
     @if (!loading() && !error()) {
       <p class="state">{{ scenesTotalLabel() }}</p>
     }
@@ -29,8 +25,6 @@
 
   <section class="controls-shell" aria-label="Scenes controls">
     <div class="controls-header">
-      <span class="controls-title">Catalog Discovery</span>
-
       <div class="app-sort-toggle-group" role="group" aria-label="Show">
         <button
           type="button"
@@ -53,7 +47,9 @@
           class="app-sort-toggle-option"
           [class.active]="activeView() === 'OLDEST'"
           [disabled]="!sortControlsSupported()"
-          [attr.title]="sortControlsSupported() ? '' : 'ThePornDB only supports newest-first ordering'"
+          [attr.title]="
+            sortControlsSupported() ? '' : 'ThePornDB only supports newest-first ordering'
+          "
           (click)="selectView('OLDEST')"
         >
           Oldest
@@ -70,7 +66,10 @@
           (click)="toggleFiltersExpanded()"
         >
           Filters
-          <i [class]="filtersExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" aria-hidden="true"></i>
+          <i
+            [class]="filtersExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+            aria-hidden="true"
+          ></i>
         </button>
         <button
           type="button"
@@ -127,10 +126,6 @@
         </label>
       </div>
     }
-
-    <p class="controls-note">
-      {{ scenesResultsNote() }}
-    </p>
   </section>
 
   @if (loading()) {
@@ -172,7 +167,8 @@
       <p class="popular-notice" role="status">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         ThePornDB's popular list needs your TPDB website login --
-        <a [routerLink]="['/settings/integrations']">add it in Settings</a>. Showing the latest releases.
+        <a [routerLink]="['/settings/integrations']">add it in Settings</a>. Showing the latest
+        releases.
       </p>
     }
     <section class="grid">

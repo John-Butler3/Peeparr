@@ -417,10 +417,6 @@ export class LibraryPageComponent implements OnInit, AfterViewInit, OnDestroy {
     return `${countLabel} / ${this.sortSummaryShort()}`;
   }
 
-  protected libraryControlsNote(): string {
-    return 'Filters apply to indexed local scenes. Favorite overlay toggles use Stash favorites only.';
-  }
-
   protected emptyStateTitle(): string {
     return this.hasNarrowingFilters()
       ? 'Nothing matches the current library view'

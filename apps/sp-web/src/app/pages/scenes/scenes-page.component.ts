@@ -450,10 +450,6 @@ export class ScenesPageComponent implements OnInit, AfterViewInit, OnDestroy {
     return `Total scenes: ${this.total()}`;
   }
 
-  protected scenesResultsNote(): string {
-    return 'Discovery filters come from the catalog provider configured for this instance. Lifecycle badges show where each scene sits in the Whisparr to Stash pipeline.';
-  }
-
   protected emptyStateMessage(): string {
     if (this.hasActiveFilters()) {
       return 'No scenes match the current filters.';

@@ -1,7 +1,6 @@
 <main class="app-page-shell app-page-shell--wide">
   <header class="app-page-header__copy">
     <h1>Library</h1>
-    <p class="app-page-lede">Browse scenes already indexed from your local Stash library.</p>
     @if (!searchActive() && !loading() && !error()) {
       <p class="state app-page-meta">{{ libraryStateLabel() }}</p>
     }
@@ -57,8 +56,6 @@
       aria-label="Library controls"
     >
       <div class="controls-header app-control-shell__header">
-        <span class="controls-title app-control-title">Local Library</span>
-
         <div class="app-sort-toggle-group" role="group" aria-label="Sort">
           <button
             type="button"
@@ -217,8 +214,6 @@
           </div>
         </div>
       }
-
-      <p class="controls-note app-control-note">{{ libraryControlsNote() }}</p>
 
       @if (hasNarrowingFilters()) {
         <div class="active-filters" data-testid="library-active-filters">

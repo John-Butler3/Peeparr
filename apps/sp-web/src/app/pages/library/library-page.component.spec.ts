@@ -404,15 +404,14 @@ describe('LibraryPageComponent', () => {
     expect(fixture.nativeElement.querySelector('header .state')?.textContent).toContain(
       '1 local scene / Release newest',
     );
-    expect(fixture.nativeElement.querySelector('.controls-note')?.textContent).toContain(
-      'Filters apply to indexed local scenes',
-    );
     // Text search lives in the library search box above the controls now.
     expect(fixture.nativeElement.querySelector('.controls-row input[type="search"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.library-search-input')).toBeTruthy();
     // The filters fold away behind the Filters button.
     expect(fixture.nativeElement.querySelectorAll('p-multiselect')).toHaveLength(0);
-    (fixture.nativeElement.querySelector('.app-filters-toggle-button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('.app-filters-toggle-button') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('p-multiselect')).toHaveLength(2);
     expect(fixture.nativeElement.querySelectorAll('p-select')).toHaveLength(1);
@@ -466,7 +465,9 @@ describe('LibraryPageComponent', () => {
 
   it('opens the embedded player for a local library scene', async () => {
     const { fixture, playerService } = await renderPage({
-      feedResponse: buildFeedResponse([buildScene({ id: '411', activeCatalogSceneId: 'stash-411' })]),
+      feedResponse: buildFeedResponse([
+        buildScene({ id: '411', activeCatalogSceneId: 'stash-411' }),
+      ]),
     });
 
     const playButton = fixture.nativeElement.querySelector('.play-action') as HTMLButtonElement;
@@ -476,9 +477,10 @@ describe('LibraryPageComponent', () => {
 
     expect(playerService.openByLocalSceneId).toHaveBeenCalledWith(
       expect.objectContaining({
-      title: 'Fresh Local Scene',
-      localSceneId: '411',
-      imageUrl: '/api/media/stash/scenes/411/screenshot',}),
+        title: 'Fresh Local Scene',
+        localSceneId: '411',
+        imageUrl: '/api/media/stash/scenes/411/screenshot',
+      }),
     );
   });
 
