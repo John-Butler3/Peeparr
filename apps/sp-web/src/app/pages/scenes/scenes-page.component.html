@@ -6,6 +6,17 @@
     }
   </header>
 
+  <!-- Search under the title, like Library's. -->
+  <input
+    class="scenes-search"
+    type="search"
+    inputmode="search"
+    aria-label="Search scene titles"
+    [ngModel]="titleQuery()"
+    (ngModelChange)="onTitleQueryChanged($event)"
+    placeholder="Search scene titles"
+  />
+
   @if (pageAlert(); as alert) {
     <section class="page-alert app-page-alert" data-testid="scenes-readiness-alert" role="status">
       <div class="app-page-alert__copy">
@@ -81,19 +92,6 @@
           Clear Filters
         </button>
       </div>
-    </div>
-
-    <div class="controls-row">
-      <label class="control-field">
-        <span>Search</span>
-        <input
-          type="search"
-          inputmode="search"
-          [ngModel]="titleQuery()"
-          (ngModelChange)="onTitleQueryChanged($event)"
-          placeholder="Search scene titles"
-        />
-      </label>
     </div>
 
     @if (filtersExpanded()) {

@@ -25,8 +25,8 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { DiscoverService } from '../../core/api/discover.service';
+import { LogoContrastDirective } from '../../shared/logo-contrast/logo-contrast.directive';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
 import {
   SortDirection,
@@ -47,8 +47,8 @@ type StudioPageSort = StudioFeedSort | 'POPULAR';
     Message,
     ProgressSpinner,
     Select,
-    ToggleSwitch,
     ButtonDirective,
+    LogoContrastDirective,
   ],
   templateUrl: './studios-page.component.html',
   styleUrl: './studios-page.component.scss',

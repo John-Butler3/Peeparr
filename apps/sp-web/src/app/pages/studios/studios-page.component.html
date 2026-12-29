@@ -1,7 +1,6 @@
 <main>
   <header>
     <h1>Studios</h1>
-    <p>Studio feed from the catalog provider configured for this instance.</p>
     @if (!loading() && !error()) {
       <p class="state">Total studios: {{ total() }}</p>
     }
@@ -49,22 +48,24 @@
         </div>
       </div>
 
-      <label class="control-field favorites-field">
-        <span>Favorites Only</span>
-        <div class="favorites-toggle-row">
-          <p-toggleswitch
-            inputId="studios-favorites-only"
-            [ngModel]="favoritesOnly()"
-            (ngModelChange)="onFavoritesOnlyChanged($event)"
-          />
-          <label class="favorites-toggle-label" for="studios-favorites-only">
-            Show favorites only
-          </label>
-        </div>
-      </label>
+      <button
+        type="button"
+        class="filter-toggle favorites-chip"
+        [class.is-active]="favoritesOnly()"
+        [attr.aria-pressed]="favoritesOnly()"
+        (click)="onFavoritesOnlyChanged(!favoritesOnly())"
+      >
+        <i
+          class="pi"
+          [class.pi-heart-fill]="favoritesOnly()"
+          [class.pi-heart]="!favoritesOnly()"
+          aria-hidden="true"
+        ></i>
+        Favourites
+      </button>
     </div>
     @if (hasFilters()) {
-      <button type="button" class="clear-filters" (click)="clearFilters()">
+      <button type="button" class="clear-filters reset-filters-button" (click)="clearFilters()">
         <i class="pi pi-filter-slash" aria-hidden="true"></i>
         Clear filters
       </button>
@@ -110,7 +111,13 @@
           </button>
 
           @if (item.imageUrl) {
-            <img class="studio-image" [src]="item.imageUrl" [alt]="item.name + ' logo'" loading="lazy" />
+            <img
+              appLogoContrast
+              class="studio-image"
+              [src]="item.imageUrl"
+              [alt]="item.name + ' logo'"
+              loading="lazy"
+            />
           } @else {
             <div class="studio-image placeholder" aria-hidden="true">
               {{ studioInitial(item.name) }}
@@ -120,9 +127,7 @@
           <div class="studio-meta">
             <p class="studio-name">{{ item.name }}</p>
             @if (item.childStudios.length > 0) {
-              <p class="child-summary">
-                Child studios: {{ item.childStudios.length }}
-              </p>
+              <p class="child-summary">Child studios: {{ item.childStudios.length }}</p>
               <div class="child-chips">
                 @for (childName of childStudiosPreview(item); track childName) {
                   <span class="child-chip">{{ childName }}</span>
@@ -132,9 +137,7 @@
                 }
               </div>
             } @else if (item.parentStudio) {
-              <p class="child-summary">
-                Parent studio: {{ item.parentStudio.name }}
-              </p>
+              <p class="child-summary">Parent studio: {{ item.parentStudio.name }}</p>
             } @else {
               <p class="child-summary muted">No child studios</p>
             }
@@ -151,7 +154,9 @@
 
     @if (loadMoreError()) {
       <div class="load-more-error">
-        <p-message severity="error" styleClass="app-inline-message">{{ loadMoreError() }}</p-message>
+        <p-message severity="error" styleClass="app-inline-message">{{
+          loadMoreError()
+        }}</p-message>
         <button pButton type="button" class="retry-button" (click)="retryLoadMore()">Retry</button>
       </div>
     }

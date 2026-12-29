@@ -135,18 +135,8 @@
 }
 
 .hero-tag {
-  position: absolute;
-  top: 16px;
-  left: 20px;
-  z-index: 3;
   color: var(--booth-amber, #ffcf7a);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 80%);
-  pointer-events: none;
+  font-weight: 600;
 }
 
 .hero-caption {

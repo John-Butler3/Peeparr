@@ -117,6 +117,23 @@
   --p-form-field-background: var(--yt-input-bg);
   --p-form-field-border-color: var(--yt-input-border);
   --p-primary-color: var(--booth-red);
+  // Scene states in the palette: in the library is quiet paper, downloading
+  // is live (red), on its way is tungsten; only failure keeps a warning tint.
+  --badge-not-requested-bg: rgb(18 7 9 / 58%);
+  --badge-not-requested-border: transparent;
+  --badge-not-requested-text: #b19d97;
+  --badge-requested-bg: rgb(18 7 9 / 58%);
+  --badge-requested-border: transparent;
+  --badge-requested-text: #ffcf7a;
+  --badge-import-pending-bg: rgb(18 7 9 / 58%);
+  --badge-import-pending-border: transparent;
+  --badge-import-pending-text: #ffcf7a;
+  --badge-downloading-bg: rgb(18 7 9 / 58%);
+  --badge-downloading-border: rgb(255 0 51 / 80%);
+  --badge-downloading-text: #ff0033;
+  --badge-available-bg: rgb(18 7 9 / 58%);
+  --badge-available-border: transparent;
+  --badge-available-text: #efe6e0;
   color-scheme: dark;
 }
 
@@ -170,16 +187,6 @@ app-home-page .rail-head h2 {
   app-home-page .rail-head h2 {
     font-size: 1.7rem !important;
   }
-}
-
-// Counts and states under a title: tungsten, small, not a sentence.
-.route-view main > header:not(.channel-header, .channel-dock) > .state,
-.route-view .app-page-header__copy > .state {
-  color: var(--booth-amber) !important;
-  font-size: 0.8rem !important;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 // ---- No grey boxes ---------------------------------------------------------
@@ -579,17 +586,22 @@ html:has(.masthead:not(.is-hidden)) app-home-page .rail-head {
 
 // ---- Site logos never blend in ------------------------------------------------
 
-// Logos sit on a tile picked to suit them (LogoContrastDirective), but logos
-// served from elsewhere often can't be read, and keep the default tile --
-// where a white logo would vanish into a light tile, or a black one into a
-// dark one. So every logo carries a thin outline in the opposite tone: dark
-// round anything on a light tile, light round anything on a dark one.
+// Logos sit on a tile picked to suit them (LogoContrastDirective sets
+// data-logo-tone on the logo's parent): light ink on lacquer, dark ink on
+// warm paper. Logos served from elsewhere often can't be read and keep the
+// default tile, so every logo also carries a firm outline in the opposite
+// tone -- a white logo on a light tile or a black one on a dark tile still
+// reads.
 :is(.channel-dock-avatar.is-logo, .tile-logo, .poster-site[data-logo-tone='dark']):not(
   [data-logo-tone='light'],
   [data-logo-tone='opaque']
 ),
-app-studio-page img.child-image,
-app-studios-page img.studio-image {
+app-studio-page
+  .child-card:not([data-logo-tone='light'], [data-logo-tone='opaque'])
+  img.child-image,
+app-studios-page
+  .studio-card:not([data-logo-tone='light'], [data-logo-tone='opaque'])
+  img.studio-image {
   background-color: #efe6e0 !important;
 }
 
@@ -598,16 +610,173 @@ app-studios-page img.studio-image {
     [data-logo-tone='opaque']
   )
   img,
-app-studio-page img.child-image,
-app-studios-page img.studio-image {
-  filter: drop-shadow(0 0 0.6px rgb(18 7 9 / 75%)) drop-shadow(0 0 2px rgb(18 7 9 / 35%));
+app-studio-page
+  .child-card:not([data-logo-tone='light'], [data-logo-tone='opaque'])
+  img.child-image,
+app-studios-page
+  .studio-card:not([data-logo-tone='light'], [data-logo-tone='opaque'])
+  img.studio-image {
+  filter: drop-shadow(0 0 1px rgb(18 7 9 / 95%)) drop-shadow(0 0 1px rgb(18 7 9 / 95%))
+    drop-shadow(0 0 4px rgb(18 7 9 / 50%));
 }
 
-:is(.channel-dock-avatar.is-logo, .tile-logo)[data-logo-tone='light'] {
+:is(.channel-dock-avatar.is-logo, .tile-logo)[data-logo-tone='light'],
+app-studio-page .child-card[data-logo-tone='light'] img.child-image,
+app-studios-page .studio-card[data-logo-tone='light'] img.studio-image {
   background-color: #24111a !important;
 }
 
 :is(.channel-dock-avatar.is-logo, .tile-logo, .poster-site)[data-logo-tone='light'] img,
+app-studio-page .child-card[data-logo-tone='light'] img.child-image,
+app-studios-page .studio-card[data-logo-tone='light'] img.studio-image,
 .poster-site:not([data-logo-tone]) img {
-  filter: drop-shadow(0 0 0.6px rgb(239 230 224 / 70%)) drop-shadow(0 0 2px rgb(239 230 224 / 30%));
+  filter: drop-shadow(0 0 1px rgb(239 230 224 / 90%)) drop-shadow(0 0 4px rgb(239 230 224 / 35%));
+}
+
+// A logo that's a whole picture fills its tile.
+app-studio-page .child-card[data-logo-tone='opaque'] img.child-image,
+app-studios-page .studio-card[data-logo-tone='opaque'] img.studio-image {
+  padding: 0 !important;
+  object-fit: cover !important;
+  background: none !important;
+}
+
+// No logo: its initial on lacquer.
+app-studios-page .studio-image.placeholder,
+app-studio-page .child-image.placeholder {
+  background: #24111a !important;
+  color: #efe6e0 !important;
+}
+
+// ---- Performers and Studios controls ------------------------------------------
+
+// The same chips as Library: field labels kept for screen readers only.
+:is(app-performers-page, app-studios-page) .control-field > span,
+app-scenes-page .control-field > label > span {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:is(app-performers-page, app-studios-page) .controls-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px !important;
+}
+
+:is(app-performers-page, app-studios-page) .controls-row > .control-field:first-child {
+  flex: 1 1 100%;
+}
+
+:is(app-performers-page, app-studios-page, app-scenes-page) .controls-shell .p-select {
+  height: var(--ctl-row) !important;
+  align-items: center;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--ctl-bg) !important;
+  box-shadow: none !important;
+}
+
+:is(app-performers-page, app-studios-page) .controls-shell .p-select .p-select-label {
+  padding-inline: 16px 4px !important;
+  color: var(--text-primary) !important;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+:is(app-performers-page, app-studios-page) .sort-with-direction {
+  display: flex;
+  gap: 8px;
+}
+
+:is(app-performers-page, app-studios-page) .sort-direction-toggle {
+  width: var(--ctl-row) !important;
+  height: var(--ctl-row) !important;
+  min-width: var(--ctl-row);
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--ctl-bg) !important;
+  color: var(--text-primary) !important;
+}
+
+:is(app-performers-page, app-studios-page) .favorites-chip {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+}
+
+// Totals under a page title: plain, quiet text.
+.route-view main > header:not(.channel-header, .channel-dock) > .state {
+  color: var(--text-muted) !important;
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+// ---- Settings overview: no boxes ------------------------------------------------
+
+// (As specific as the settings theme's tone outlines, and later, so it wins.)
+app-settings-overview-page .hero-card:is(.hero-card, .tone-good, .tone-warn) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+app-settings-overview-page .hero-meta .meta-item {
+  padding: 0 !important;
+  background: none !important;
+}
+
+app-settings-overview-page .hero-meta .meta-item strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+// Status: paper text with a tungsten bulb (unlit when something needs you).
+app-settings-overview-page .status-pill {
+  gap: 8px;
+  padding: 0 !important;
+  background: none !important;
+  color: var(--text-primary) !important;
+}
+
+app-settings-overview-page .status-pill::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--booth-amber);
+  box-shadow: var(--booth-bulb-glow);
+}
+
+app-settings-overview-page .status-pill.tone-warn {
+  color: var(--booth-amber) !important;
+}
+
+app-settings-overview-page .status-pill.tone-warn::before {
+  background: rgb(255 207 122 / 25%);
+  box-shadow: none;
+}
+
+// ---- Card buttons: small to see, big to tap --------------------------------------
+
+// 28px on screen, about 44px under a finger.
+@media (pointer: coarse) {
+  app-scene-card :is(.favorite-button, .mark-watched-button, .title-action) {
+    position: relative;
+  }
+
+  app-scene-card :is(.favorite-button, .mark-watched-button, .title-action)::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+  }
 }

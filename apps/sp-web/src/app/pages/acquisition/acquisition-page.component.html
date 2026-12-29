@@ -2,7 +2,6 @@
   <header class="page-head app-page-header">
     <div class="page-copy app-page-header__copy">
       <h1>Acquisition</h1>
-      <p class="app-page-lede">What's downloading, then everything you've asked for.</p>
     </div>
   </header>
 
@@ -77,7 +76,6 @@
         class="state-shell empty-shell app-state-block"
         data-testid="acquisition-empty-state"
       >
-        <p class="eyebrow app-page-eyebrow">Pipeline Quiet</p>
         <h2>{{ emptyStateTitle() }}</h2>
         <p class="state-copy app-state-copy">{{ emptyStateMessage() }}</p>
         @if (selectedLifecycle() === 'ANY') {
@@ -90,9 +88,8 @@
               Show all tracked
             </button>
           }
-          <a class="primary-link" [routerLink]="['/scenes']">Open Scenes</a>
-          <a class="secondary-link" [routerLink]="['/settings/indexing']">Open Indexing</a>
-          <a class="secondary-link" [routerLink]="['/library']">Open Library</a>
+          <a class="primary-link" [routerLink]="['/scenes']">Browse scenes</a>
+          <a class="secondary-link" [routerLink]="['/settings/indexing']">Indexing</a>
           @if (pageAlert()) {
             <a class="secondary-link" [routerLink]="['/settings/integrations']">
               Repair integrations

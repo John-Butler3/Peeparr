@@ -342,9 +342,8 @@ describe('AcquisitionPageComponent', () => {
     expect(degradedState?.querySelector('a[href*="/settings/integrations"]')).toBeTruthy();
     expect(emptyState?.textContent).toContain('No acquisition activity is indexed yet');
     expect(emptyState?.textContent).toContain('run Sync All');
-    expect(emptyState?.textContent).toContain('Open Scenes');
-    expect(emptyState?.textContent).toContain('Open Indexing');
-    expect(emptyState?.textContent).toContain('Open Library');
+    expect(emptyState?.textContent).toContain('Browse scenes');
+    expect(emptyState?.textContent).toContain('Indexing');
   });
 
   it('shows the acquisition degraded alert when shared runtime health reports a new Whisparr outage', async () => {

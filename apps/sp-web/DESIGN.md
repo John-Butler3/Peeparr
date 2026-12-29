@@ -91,7 +91,7 @@ Motion is part of the sign: tubes flicker on when something becomes live, the Ho
 
 **Key Characteristics:**
 - Oxblood-black ground with a slow drifting glow behind every page.
-- Red is reserved for live state; amber (tungsten) marks counts, kickers and the banner's bulbs.
+- Red is reserved for live state; amber (tungsten) marks the banner's bulbs, why a banner scene is shown, status bulbs and keyboard focus.
 - Uppercase condensed titles over a quiet grotesk.
 - No grey boxes; soft pills for controls, 14px corners for pictures.
 
@@ -103,7 +103,7 @@ A night palette: near-black red, warm paper text, one red neon and one tungsten 
 - **Live Red** (#ff0033): the brand red and the lit tube. Play buttons, the active tab's icon and ring, watched-progress lines, the banner's progress line, text selection. Glows with `0 0 6px rgb(255 0 51 / 70%), 0 0 18px rgb(255 0 51 / 35%)`.
 
 ### Secondary
-- **Tungsten** (#ffcf7a): marquee bulbs (banner dots), page-title counts, the banner's "why this is here" label, keyboard focus rings.
+- **Tungsten** (#ffcf7a): marquee bulbs (banner dots), the banner's reason in its byline ("New in your library"), the Settings status bulb, requested/importing scene states, keyboard focus rings.
 
 ### Neutral
 - **Oxblood Black** (#120709): the page ground.
@@ -126,7 +126,7 @@ A night palette: near-black red, warm paper text, one red neon and one tungsten 
 - **Banner title** (800, clamp(2.2rem, 4vw, 3.4rem), line-height 0.92, uppercase, two lines max).
 - **Title** (600, 0.975rem / 0.875rem in two-across grids, two lines max): scene titles.
 - **Body** (400, 0.875rem): bylines and metadata, in Dust Rose.
-- **Label** (700, 0.75rem, 0.12em tracking, uppercase, Tungsten): kickers and counts.
+- **Byline** (400 to 600, 0.8125rem): source, date and the banner's reason; page totals in Dust Rose.
 
 ## Layout
 
@@ -150,7 +150,11 @@ Pictures have 14px corners (cards, banner stage, site cards); controls are full 
 One family in three sizes, all pills on a soft `rgb(239 230 224 / 8%)` fill with no border; press shrinks them to 0.94 to 0.96.
 - **Field (40px):** search inputs, shuffle. Focus: a 2px Tungsten ring.
 - **Row (36px):** sort and filter chips, "See all", row arrows, page buttons. Selected chip: Warm Paper fill, Oxblood text.
-- **Card (28px):** buttons on a thumbnail (favourite, mark watched) on `rgb(18 7 9 / 58%)` with a 6px blur; Play/Request beside a title is bare.
+- **Card (28px):** buttons and the status badge on a thumbnail (favourite, mark watched) on `rgb(18 7 9 / 58%)` with a 6px blur; Play/Request beside a title is bare. On touch screens each has an invisible 8px extension so it taps at about 44px.
+- **Selects** (Performers, Studios): 36px row pills; field labels are kept for screen readers only. Favourites-only is a chip, never a switch.
+
+### Scene states
+On a thumbnail's dark chip: in the library, Warm Paper; requested or importing, Tungsten; downloading, Live Red with a red ring; failed, a warning tint.
 
 ### Scene Card
 A 16:9 thumbnail (14px corners), with the title in up to two lines and the byline below. Hovering drifts the picture in to 1.06 over 700ms; pressing shrinks the card to 0.97. The watched line is Live Red with its glow.
@@ -178,4 +182,5 @@ On phones, a floating pill tab bar; the current tab sits in a lit red tube ring 
 - **Don't** use red for focus, decoration or headings.
 - **Don't** add kickers, ledes or explainer copy above sections.
 - **Don't** introduce new control heights, radii or bordered buttons.
-- **Don't** place a logo where it can blend in: keep the opposite-tone outline.
+- **Don't** place a logo where it can blend in: let LogoContrastDirective pick its tile and keep the opposite-tone outline.
+- **Don't** box status: Settings shows it as paper text with a tungsten bulb.

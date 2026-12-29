@@ -41,7 +41,9 @@
         }}</span>
       }
       <div class="channel-dock-text">
-        <h1 class="channel-dock-title"><span>{{ studio.name }}</span></h1>
+        <h1 class="channel-dock-title">
+          <span>{{ studio.name }}</span>
+        </h1>
         @if (channelMeta(studio); as meta) {
           <p class="channel-dock-meta">{{ meta }}</p>
         }
@@ -95,7 +97,9 @@
           [href]="entry.url"
           target="_blank"
           rel="noopener noreferrer"
-          [attr.aria-label]="'Open ' + (entry.siteName ?? entry.type ?? 'website') + ' in a new tab'"
+          [attr.aria-label]="
+            'Open ' + (entry.siteName ?? entry.type ?? 'website') + ' in a new tab'
+          "
         >
           @if (entry.siteIcon) {
             <img class="channel-pill-icon" [src]="entry.siteIcon" alt="" loading="lazy" />
@@ -122,7 +126,6 @@
       }
 
       <div class="content-shell app-section-stack">
-
         @if (studio.childStudios.length > 0) {
           <section class="child-section" aria-label="Studios">
             <h2>Studios</h2>
@@ -136,7 +139,13 @@
                     [attr.aria-label]="'View studio ' + child.name"
                   ></a>
                   @if (child.imageUrl) {
-                    <img class="child-image" [src]="child.imageUrl" [alt]="child.name + ' logo'" loading="lazy" />
+                    <img
+                      appLogoContrast
+                      class="child-image"
+                      [src]="child.imageUrl"
+                      [alt]="child.name + ' logo'"
+                      loading="lazy"
+                    />
                   } @else {
                     <div class="child-image placeholder" aria-hidden="true">
                       {{ childInitial(child.name) }}
@@ -156,7 +165,6 @@
             </div>
           </section>
         }
-
       </div>
 
       <section
@@ -194,7 +202,10 @@
             (click)="toggleFiltersExpanded()"
           >
             Filters
-            <i [class]="filtersExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" aria-hidden="true"></i>
+            <i
+              [class]="filtersExpanded() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+              aria-hidden="true"
+            ></i>
           </button>
         </div>
 

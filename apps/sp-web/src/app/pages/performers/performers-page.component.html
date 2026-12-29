@@ -62,22 +62,24 @@
         </div>
       </div>
 
-      <label class="control-field favorites-field">
-        <span>Favorites Only</span>
-        <div class="favorites-toggle-row">
-          <p-toggleswitch
-            inputId="performers-favorites-only"
-            [ngModel]="favoritesOnly()"
-            (ngModelChange)="onFavoritesOnlyChanged($event)"
-          />
-          <label class="favorites-toggle-label" for="performers-favorites-only">
-            Show favorites only
-          </label>
-        </div>
-      </label>
+      <button
+        type="button"
+        class="filter-toggle favorites-chip"
+        [class.is-active]="favoritesOnly()"
+        [attr.aria-pressed]="favoritesOnly()"
+        (click)="onFavoritesOnlyChanged(!favoritesOnly())"
+      >
+        <i
+          class="pi"
+          [class.pi-heart-fill]="favoritesOnly()"
+          [class.pi-heart]="!favoritesOnly()"
+          aria-hidden="true"
+        ></i>
+        Favourites
+      </button>
     </div>
     @if (hasFilters()) {
-      <button type="button" class="clear-filters" (click)="clearFilters()">
+      <button type="button" class="clear-filters reset-filters-button" (click)="clearFilters()">
         <i class="pi pi-filter-slash" aria-hidden="true"></i>
         Clear filters
       </button>

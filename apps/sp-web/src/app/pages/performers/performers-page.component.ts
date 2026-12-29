@@ -25,7 +25,6 @@ import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Select } from 'primeng/select';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiscoverService } from '../../core/api/discover.service';
 import { AppNotificationsService } from '../../core/notifications/app-notifications.service';
@@ -44,16 +43,7 @@ type GenderOption = PerformerGender | 'NONE';
 
 @Component({
   selector: 'app-performers-page',
-  imports: [
-    RouterLink,
-    FormsModule,
-    InputText,
-    Message,
-    ProgressSpinner,
-    Select,
-    ToggleSwitch,
-    ButtonDirective,
-  ],
+  imports: [RouterLink, FormsModule, InputText, Message, ProgressSpinner, Select, ButtonDirective],
   templateUrl: './performers-page.component.html',
   styleUrl: './performers-page.component.scss',
 })
