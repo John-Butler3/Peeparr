@@ -157,12 +157,6 @@ describe('FavoriteScenesService', () => {
     ]);
     expect(suggested.items[0].reason).toBe('ANNA');
     expect(suggested.items[2].reason).toBe('#outdoor');
-    // "hd" is on most of the library, so it counts for nothing.
-    expect(suggested.basis).toEqual({
-      favorites: 2,
-      performers: ['ANNA', 'BELLA'],
-      tags: ['outdoor'],
-    });
   });
 
   it('goes by favourite performers too, and by watched scenes for less', async () => {
@@ -206,7 +200,6 @@ describe('FavoriteScenesService', () => {
     const { service } = setup([row('1', ['anna'], [])], []);
     await expect(service.getSuggested()).resolves.toEqual({
       items: [],
-      basis: { favorites: 0, performers: [], tags: [] },
     });
   });
 });

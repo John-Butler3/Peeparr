@@ -16,7 +16,6 @@ export interface SuggestedSceneItem extends LibrarySceneItem {
 
 export interface SuggestedScenesResponse {
   items: SuggestedSceneItem[];
-  basis: { favorites: number; performers: string[]; tags: string[] };
 }
 
 /**
@@ -62,15 +61,22 @@ export class FavoriteScenesService {
     if (!http) {
       return;
     }
-    const before = this.favorites();
-    // Shown at once; the server says which library scene it is.
-    this.favorites.set([{ id: sceneId, activeCatalogSceneId: catalogSceneId }, ...before]);
+    // Shown at once; the server says which library scene it is. Each answer
+    // changes the list as it is then (other hearts may have changed since).
+    this.favorites.update((list) => [
+      { id: sceneId, activeCatalogSceneId: catalogSceneId },
+      ...list,
+    ]);
     http.put<FavoriteRef>(`/api/library/favorites/${encodeURIComponent(sceneId)}`, {}).subscribe({
       next: (saved) => {
-        this.favorites.set([saved, ...before.filter((favorite) => favorite.id !== saved.id)]);
+        this.favorites.update((list) => [
+          saved,
+          ...list.filter((favorite) => favorite.id !== saved.id && favorite.id !== sceneId),
+        ]);
         this.changed.next();
       },
-      error: () => this.favorites.set(before),
+      error: () =>
+        this.favorites.update((list) => list.filter((favorite) => favorite.id !== sceneId)),
     });
   }
 
@@ -89,7 +95,7 @@ export class FavoriteScenesService {
     const target = removed[0]?.id ?? sceneId;
     http.delete<void>(`/api/library/favorites/${encodeURIComponent(target)}`).subscribe({
       next: () => this.changed.next(),
-      error: () => this.favorites.set(before),
+      error: () => this.favorites.update((list) => [...removed, ...list]),
     });
   }
 

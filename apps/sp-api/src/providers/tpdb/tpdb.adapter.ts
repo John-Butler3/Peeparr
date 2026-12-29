@@ -1383,7 +1383,8 @@ export class TpdbAdapter implements CatalogAdapter {
       this.logger.error(
         `TPDB returned ${response.status} for ${url}: ${body.slice(0, 500)}`,
       );
-      if (response.status >= 400 && response.status < 500) {
+      // (Not a 403: that's Cloudflare blocking this server, a real failure.)
+      if ([400, 409, 422].includes(response.status)) {
         this.lastAnsweredAt = Date.now();
         throw new TpdbRequestRejectedError(
           `TPDB provider returned ${response.status}.`,

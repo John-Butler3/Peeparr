@@ -146,6 +146,15 @@ describe('TpdbAdapter', () => {
     expect(runtimeHealthService.recordFailure).toHaveBeenCalled();
   });
 
+  it('counts a Cloudflare block (403) as a failure', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(403, 'blocked'));
+
+    await expect(adapter.probeConnection(config)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+    expect(runtimeHealthService.recordFailure).toHaveBeenCalled();
+  });
+
   it("skips the health check's request when TPDB answered recently", async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { data: [] }));
     await adapter.probeConnection(config);

@@ -195,7 +195,6 @@ describe('HomeService', () => {
     hybridScenesService = new HybridScenesService(stashAdapter, stashdbAdapter);
     favoriteScenesGetSuggestedMock = jest.fn().mockResolvedValue({
       items: [],
-      basis: { favorites: 0, performers: [], tags: [] },
     });
     service = new HomeService(
       prismaService,
@@ -1613,7 +1612,6 @@ describe('HomeService', () => {
           source: 'STASH',
           reason: 'Anna',
         })),
-        basis: { favorites: 1, performers: ['Anna'], tags: [] },
       });
 
       const hero = await service.getHero();

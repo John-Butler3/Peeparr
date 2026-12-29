@@ -17,8 +17,6 @@ export interface SuggestedSceneDto extends LibrarySceneFeedItemDto {
 
 export interface SuggestedScenesDto {
   items: SuggestedSceneDto[];
-  /** What the suggestions are based on, for the heading. */
-  basis: { favorites: number; performers: string[]; tags: string[] };
 }
 
 /** More to go by than the favourite scenes (worked out by Home, which can ask Stash). */
@@ -69,11 +67,7 @@ export class FavoriteScenesService {
 
   /** Every favourite, newest first. */
   async list(): Promise<{ items: FavoriteSceneRef[] }> {
-    const favorites = await this.prisma.favoriteScene.findMany({
-      orderBy: { createdAt: 'desc' },
-      select: { sceneId: true },
-    });
-    const ids = favorites.map((favorite) => favorite.sceneId);
+    const ids = await this.favoriteIds();
     const rows = await this.prisma.librarySceneIndex.findMany({
       where: { stashSceneId: { in: ids } },
       select: { stashSceneId: true, linkedStashId: true },
@@ -152,13 +146,9 @@ export class FavoriteScenesService {
           })
         : Promise.resolve([]),
     ]);
-    const empty: SuggestedScenesDto = {
-      items: [],
-      basis: { favorites: favorites.length, performers: [], tags: [] },
-    };
     // Something has to have been picked as a favourite: watching alone isn't liking.
     if (favorites.length === 0 && favoritePerformers.length === 0) {
-      return empty;
+      return { items: [] };
     }
 
     // performerIds/performerNames (and tagIds/tagNames) are parallel arrays.
@@ -260,23 +250,11 @@ export class FavoriteScenesService {
     const items = await this.librarySceneQueryService.getScenesByIds(
       ranked.map((row) => row.id),
     );
-    const top = (traits: Map<string, Trait>) =>
-      [...traits.values()]
-        .filter((trait) => trait.weight > 0)
-        .sort((a, b) => b.count - a.count || b.weight - a.weight)
-        .slice(0, 3)
-        .map((trait) => trait.name);
-
     return {
       items: items.map((item) => ({
         ...item,
         reason: reasons.get(item.id) ?? null,
       })),
-      basis: {
-        favorites: favorites.length,
-        performers: top(performers),
-        tags: top(tags),
-      },
     };
   }
 

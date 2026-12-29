@@ -55,4 +55,20 @@ describe('FavoriteScenesService', () => {
     http.expectOne({ method: 'DELETE', url: '/api/library/favorites/7' }).flush(null);
     expect(changed).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps a second heart tapped before the first is saved', () => {
+    service.isFavorite('1');
+    http.expectOne('/api/library/favorites').flush({ items: [] });
+
+    service.toggle('1');
+    service.toggle('2');
+    const first = http.expectOne({ method: 'PUT', url: '/api/library/favorites/1' });
+    http
+      .expectOne({ method: 'PUT', url: '/api/library/favorites/2' })
+      .flush({ id: '2', activeCatalogSceneId: null });
+    first.flush({ id: '1', activeCatalogSceneId: null });
+
+    expect(service.isFavorite('1')).toBe(true);
+    expect(service.isFavorite('2')).toBe(true);
+  });
 });
