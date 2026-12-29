@@ -524,7 +524,7 @@ app-home-page .rail-viewport {
 
 // ---- Scroll stage (Home) ---------------------------------------------------
 
-// What follows the banner scrolls over it as it sinks back.
+// What follows the banner stays above it while it scrolls.
 app-home-page :is(.hero-search-bar, .rail-section) {
   position: relative;
   z-index: 1;

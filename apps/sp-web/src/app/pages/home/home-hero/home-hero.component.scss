@@ -552,15 +552,24 @@
   }
 }
 
-// Scrolling on: the banner sinks back -- smaller, dimmer, slower than the
-// page -- while its title lifts away ahead of it.
+// Scrolling on: the banner stays put and its picture slides down slower than
+// the page inside its own frame (clipped there, never over the search bar),
+// dimming as it goes, while its title lifts away ahead of it. `translate`
+// and not `transform`, which the picture's slow drift already uses.
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .home-hero {
       view-timeline: --hero block;
-      animation: hero-sink linear both;
-      animation-timeline: --hero;
-      animation-range: exit 0% exit 100%;
+    }
+
+    .hero-slide.is-current img {
+      animation:
+        hero-drift 14s ease-out both,
+        hero-parallax linear both;
+      animation-timeline: auto, --hero;
+      animation-range:
+        normal,
+        exit 0% exit 100%;
     }
 
     .hero-caption {
@@ -571,10 +580,10 @@
   }
 }
 
-@keyframes hero-sink {
+@keyframes hero-parallax {
   to {
-    opacity: 0.1;
-    transform: translateY(16%) scale(0.9);
+    translate: 0 30%;
+    opacity: 0.35;
   }
 }
 
