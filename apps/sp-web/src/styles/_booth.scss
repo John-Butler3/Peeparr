@@ -268,7 +268,10 @@ app-home-page .rail-head h2 {
 :root[data-theme='dark'] body::before {
   content: '';
   position: fixed;
-  inset: -20vmax;
+  // Starts under the top bar, never above it: a fixed layer at the top edge
+  // is what iOS reads for its status-bar blur, which then ran over the logo.
+  inset: calc(var(--yt-masthead-h, 56px) + env(safe-area-inset-top, 0px)) -20vmax -20vmax;
+  transform-origin: top center;
   z-index: -1;
   background:
     radial-gradient(38vmax 30vmax at 18% 12%, rgb(255 0 51 / 13%), transparent 70%),
@@ -289,13 +292,13 @@ app-home-page .rail-head h2 {
 
 @keyframes booth-drift {
   0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(4vmax, 3vmax, 0) rotate(8deg) scale(1.08);
+    transform: translate3d(4vmax, 3vmax, 0) scale(1.08);
   }
   100% {
-    transform: translate3d(-3vmax, 5vmax, 0) rotate(-6deg) scale(1.04);
+    transform: translate3d(-3vmax, 5vmax, 0) scale(1.04);
   }
 }
 
