@@ -133,7 +133,7 @@ p {
 
 .title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -142,12 +142,14 @@ p {
 .media-title {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
   overflow: hidden;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.375;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .media-title a {
@@ -168,7 +170,7 @@ p {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--button-bg);
+  background: transparent;
   color: var(--text-primary);
   cursor: pointer;
   transition: background-color var(--motion-quick) var(--yt-ease);
@@ -179,8 +181,12 @@ p {
 }
 
 .play-action {
-  background: var(--yt-chip-active-bg);
-  color: var(--yt-chip-active-text);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.play-action:hover {
+  color: var(--booth-red, #f03);
 }
 
 // Streams from Pornhub: Play in Pornhub's orange.
@@ -323,4 +329,23 @@ a.byline-studio {
 
 a.byline-studio:hover {
   color: var(--text-primary);
+}
+
+// Narrow cards (two across on a phone): the extras get smaller.
+@media (max-width: 560px) {
+  .media-title {
+    font-size: 0.875rem;
+  }
+
+  .title-action {
+    width: 28px;
+    height: 28px;
+    margin-top: -4px;
+  }
+
+  .footer-pill {
+    height: 24px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
 }

@@ -1,11 +1,11 @@
 :host {
   display: block;
-  --scene-card-card-radius: 8px;
+  --scene-card-card-radius: 14px;
   --scene-card-card-border: 0;
   --scene-card-card-background: transparent;
   --scene-card-card-shadow: none;
   --scene-card-card-overflow: visible;
-  --scene-card-media-radius: 7px;
+  --scene-card-media-radius: 14px;
   --scene-card-media-shadow: none;
   --scene-card-top-padding: 0.55rem;
   --scene-card-top-gap: 0.5rem;
@@ -34,8 +34,8 @@
 }
 
 :host(.scene-card-shell-variant-rail) {
-  --scene-card-card-radius: 12px;
-  --scene-card-media-radius: 12px;
+  --scene-card-card-radius: 14px;
+  --scene-card-media-radius: 14px;
   --scene-card-media-shadow: var(--shadow-md);
   --scene-card-top-padding: 0.6rem;
   --scene-card-text-badge-max-width: min(5.8rem, 40%);
@@ -224,7 +224,7 @@
 
 // ---- YouTube-style thumbnails ------------------------------------
 :host {
-  --scene-card-media-radius: 12px;
+  --scene-card-media-radius: 14px;
   --scene-card-media-shadow: none;
 }
 
@@ -249,12 +249,21 @@
 }
 
 .thumbnail {
-  transition: transform var(--motion-base) var(--yt-ease);
+  transition: transform 700ms var(--yt-ease);
 }
 
-// Slight zoom on the thumbnail you point at; corners stay rounded.
+// A slow drift into the thumbnail you point at; corners stay rounded.
 .card:hover .thumbnail {
-  transform: scale(1.02);
+  transform: scale(1.06);
+}
+
+// Pressed: the whole card gives a little.
+.card {
+  transition: transform var(--motion-quick) var(--yt-ease);
+}
+
+.card:active {
+  transform: scale(0.97);
 }
 
 // Studio logo in the top-left corner: compact, on a frosted plaque so it

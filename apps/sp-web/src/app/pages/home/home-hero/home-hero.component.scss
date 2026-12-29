@@ -124,7 +124,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(to top, rgb(0 0 0 / 72%) 0%, rgb(0 0 0 / 20%) 24%, transparent 40%);
+  background: linear-gradient(to top, rgb(18 7 9 / 88%) 0%, rgb(18 7 9 / 35%) 32%, transparent 55%);
   pointer-events: none;
 }
 
@@ -136,18 +136,17 @@
 
 .hero-tag {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 16px;
+  left: 20px;
   z-index: 3;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 60%);
-  color: #fff;
+  color: var(--booth-amber, #ffcf7a);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   line-height: 1.4;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 80%);
   pointer-events: none;
-  backdrop-filter: blur(6px);
 }
 
 .hero-caption {
@@ -167,7 +166,7 @@
 
 .hero-text {
   display: grid;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -177,12 +176,17 @@
 }
 
 .hero-title {
+  display: -webkit-box;
   overflow: hidden;
-  font-size: clamp(0.95rem, 1.6vw, 1.2rem);
-  font-weight: 600;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-family: var(--booth-display);
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .hero-meta {
@@ -195,17 +199,34 @@
 
 .hero-play {
   display: grid;
+  order: 2;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
+  margin-left: auto;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #fff;
-  color: #0f0f0f;
+  background: var(--booth-red, #f03);
+  color: #fff;
+  box-shadow:
+    0 0 0 2px rgb(18 7 9 / 70%),
+    var(--booth-glow, none);
   cursor: pointer;
   pointer-events: auto;
+  transition:
+    transform var(--motion-quick) ease,
+    box-shadow var(--motion-base) ease;
+}
+
+// Pressed: the tube flares, then settles.
+.hero-play:active {
+  transform: scale(0.94);
+  box-shadow:
+    0 0 0 2px rgb(18 7 9 / 70%),
+    0 0 10px rgb(255 0 51 / 90%),
+    0 0 34px rgb(255 0 51 / 60%);
 }
 
 .hero-play i {
@@ -219,15 +240,16 @@
   right: 0;
   bottom: 0;
   z-index: 4;
-  height: 3px;
-  background: rgb(255 255 255 / 18%);
+  height: 2px;
+  background: transparent;
   pointer-events: none;
 }
 
 .hero-progress-fill {
   width: 100%;
   height: 100%;
-  background: #fff;
+  background: var(--booth-red, #f03);
+  box-shadow: var(--booth-glow, none);
   transform-origin: left center;
   animation: hero-progress linear both;
 }
@@ -252,22 +274,24 @@
   transform: translateX(-50%);
 }
 
+// Marquee bulbs: the current slide's bulb is lit tungsten.
 .hero-dot {
   width: 8px;
   height: 8px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: rgb(255 207 122 / 22%);
   cursor: pointer;
   transition:
-    width 300ms ease,
-    background-color 300ms ease;
+    background-color 300ms ease,
+    box-shadow 300ms ease;
 }
 
 .hero-dot.is-active {
-  width: 22px;
-  background: #fff;
+  background: var(--booth-amber, #ffcf7a);
+  box-shadow: var(--booth-bulb-glow, none);
+  animation: booth-flicker-on 600ms steps(1, end) both;
 }
 
 .hero-play:focus-visible,
@@ -413,8 +437,8 @@
   }
 
   .hero-play {
-    width: 40px;
-    height: 40px;
+    width: 52px;
+    height: 52px;
   }
 
   .hero-dots {
@@ -425,11 +449,6 @@
   .hero-dot {
     width: 6px;
     height: 6px;
-    border-radius: 3px;
-  }
-
-  .hero-dot.is-active {
-    width: 18px;
   }
 }
 
@@ -437,6 +456,10 @@
   .hero-track,
   .hero-slide {
     transition: none;
+  }
+
+  .hero-dot.is-active {
+    animation: none;
   }
 }
 
@@ -481,5 +504,66 @@
     .hero-shade {
       transition-duration: 0s;
     }
+  }
+}
+
+// ---- Booth sign -----------------------------------------------------------
+
+// Each scene's title and line rise in, one after the other.
+.hero-text > * {
+  animation: hero-rise 760ms var(--booth-ease, ease-out) both;
+}
+
+.hero-text > :nth-child(2) {
+  animation-delay: 120ms;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+// The showing scene's picture drifts slowly closer.
+.hero-slide.is-current img {
+  animation: hero-drift 14s ease-out both;
+}
+
+@keyframes hero-drift {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1.03);
+  }
+}
+
+// iPhone: a tall banner, nearly a poster.
+@media (max-width: 720px) {
+  .hero-stage {
+    aspect-ratio: 4 / 5;
+    max-height: 64vh;
+  }
+
+  .hero-caption {
+    padding: 16px 20px 34px;
+  }
+
+  .hero-dots {
+    bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-text > *,
+  .hero-slide.is-current img {
+    animation: none;
   }
 }

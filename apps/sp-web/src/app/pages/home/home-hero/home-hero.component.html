@@ -112,22 +112,25 @@
             />
           </svg>
         </button>
-        <div class="hero-text">
-          <h2 class="hero-title">{{ item.title }}</h2>
-          @if (item.studio || item.releaseDate) {
-            <p class="hero-meta">
-              @if (item.studio) {
-                <span>{{ item.studio }}</span>
-              }
-              @if (item.studio && item.releaseDate) {
-                <span aria-hidden="true"> · </span>
-              }
-              @if (item.releaseDate) {
-                <time [attr.datetime]="item.releaseDate">{{ item.releaseDate }}</time>
-              }
-            </p>
-          }
-        </div>
+        <!-- Re-made for each scene, so its title rises in again. -->
+        @for (shown of [item]; track shown.id) {
+          <div class="hero-text">
+            <h2 class="hero-title">{{ item.title }}</h2>
+            @if (item.studio || item.releaseDate) {
+              <p class="hero-meta">
+                @if (item.studio) {
+                  <span>{{ item.studio }}</span>
+                }
+                @if (item.studio && item.releaseDate) {
+                  <span aria-hidden="true"> · </span>
+                }
+                @if (item.releaseDate) {
+                  <time [attr.datetime]="item.releaseDate">{{ item.releaseDate }}</time>
+                }
+              </p>
+            }
+          </div>
+        }
       </div>
 
       <!-- Fills across while the preview plays; full = next scene. -->

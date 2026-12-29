@@ -110,9 +110,10 @@
 }
 
 .logo-text {
-  font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-family: var(--booth-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
 
 .masthead-search {
@@ -309,12 +310,14 @@
 
 // The page you're on: a stronger tint, bold and a red icon.
 .nav-item.active {
-  background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  background: rgb(255 0 51 / 9%);
   font-weight: 700;
 }
 
 .nav-item.active .icon i {
   color: var(--yt-red, #f03);
+  text-shadow: var(--booth-glow-text);
+  animation: booth-flicker-on 700ms steps(1, end) both;
 }
 
 .nav-item .icon i {
@@ -491,17 +494,20 @@
   opacity: 0.4;
 }
 
-// The lighter glass capsule behind the page you're on; it slides across
-// with a little spring when you change page.
+// A lit red tube round the page you're on; it slides across with a little
+// spring when you change page.
 .mobile-nav-glass {
   position: absolute;
   top: 5px;
   bottom: 5px;
   left: 5px;
   width: calc((100% - 10px) / 5);
+  border: 1px solid rgb(255 0 51 / 85%);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--text-primary) 15%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 18%, transparent);
+  background: rgb(255 0 51 / 10%);
+  box-shadow:
+    var(--booth-glow, none),
+    inset 0 0 10px rgb(255 0 51 / 25%);
   transform: translateX(calc(var(--active-index, 0) * 100%));
   transition:
     transform var(--motion-slow) cubic-bezier(0.3, 1.35, 0.5, 1),
@@ -643,6 +649,15 @@
 
 .mobile-nav-item.active .icon i {
   color: var(--yt-red, #f03);
+  text-shadow: var(--booth-glow-text);
+  animation: booth-flicker-on 700ms steps(1, end) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item.active .icon i,
+  .mobile-nav-item.active .icon i {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
