@@ -8,6 +8,8 @@ export interface StudioFeedItemDto {
   name: string;
   isFavorite: boolean;
   imageUrl: string | null;
+  /** Popular sites only: the site's newest scene picture, for its card. */
+  latestSceneImageUrl?: string | null;
   parentStudio: StudioFeedChildDto | null;
   childStudios: StudioFeedChildDto[];
 }

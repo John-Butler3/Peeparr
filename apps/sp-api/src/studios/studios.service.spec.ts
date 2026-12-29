@@ -354,4 +354,53 @@ describe('StudiosService', () => {
     expect(result.items.map((item) => item.name)).toEqual(['Alpha', 'Zeta']);
     expect(result.items.every((item) => item.isFavorite)).toBe(true);
   });
+
+  it('gives each popular site its newest scene picture, fetched once', async () => {
+    const tpdbWeb = {
+      getPopularSites: jest.fn().mockResolvedValue([
+        {
+          id: 's1',
+          name: 'One',
+          isFavorite: false,
+          imageUrl: null,
+          parentStudio: null,
+          childStudios: [],
+        },
+        {
+          id: 's2',
+          name: 'Two',
+          isFavorite: false,
+          imageUrl: null,
+          parentStudio: null,
+          childStudios: [],
+        },
+      ]),
+    } as unknown as TpdbWebService;
+    catalogProviderService.getConfiguredCatalogProvider = jest
+      .fn()
+      .mockResolvedValue({ ...stashdbIntegration, integrationType: 'TPDB' });
+    const getScenesBySort = jest.fn((config: { studioIds: string[] }) =>
+      config.studioIds[0] === 's1'
+        ? Promise.resolve({ total: 1, scenes: [{ imageUrl: 'http://new-1' }] })
+        : Promise.reject(new Error('down')),
+    );
+    (
+      catalogAdapter as unknown as { getScenesBySort: unknown }
+    ).getScenesBySort = getScenesBySort;
+    const popular = new StudiosService(
+      catalogProviderService,
+      studioFavoritesService,
+      tpdbWeb,
+    );
+
+    const first = await popular.getPopularStudios();
+    expect(first.items.map((item) => item.latestSceneImageUrl)).toEqual([
+      'http://new-1',
+      null,
+    ]);
+
+    await popular.getPopularStudios();
+    // s1 remembered; s2 failed, so it's asked again.
+    expect(getScenesBySort).toHaveBeenCalledTimes(3);
+  });
 });

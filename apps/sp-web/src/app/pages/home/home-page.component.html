@@ -387,7 +387,17 @@
       <div class="rail-viewport" #railViewport data-rail-id="popular-sites">
         <div class="rail-track site-track">
           @for (site of popularSites(); track site.id) {
+            <!-- A portrait card: the site's newest scene, blurred, behind its logo. -->
             <a class="site-tile" [routerLink]="['/studio', site.id]">
+              @if (site.latestSceneImageUrl) {
+                <img
+                  class="site-backdrop"
+                  [src]="site.latestSceneImageUrl"
+                  alt=""
+                  loading="lazy"
+                  aria-hidden="true"
+                />
+              }
               @if (site.imageUrl) {
                 <span class="site-logo">
                   <img appLogoContrast [src]="site.imageUrl" [alt]="site.name" loading="lazy" />

@@ -545,11 +545,12 @@
   }
 }
 
-// iPhone: a tall banner, nearly a poster.
+// iPhone: a deep banner, between a poster and the 16:9 preview, so more of
+// the preview shows than a full poster crop would.
 @media (max-width: 720px) {
   .hero-stage {
-    aspect-ratio: 4 / 5;
-    max-height: 64vh;
+    aspect-ratio: 4 / 3;
+    max-height: 56vh;
   }
 
   .hero-caption {
@@ -558,6 +559,39 @@
 
   .hero-dots {
     bottom: 14px;
+  }
+}
+
+// Scrolling on: the banner sinks back -- smaller, dimmer, slower than the
+// page -- while its title lifts away ahead of it.
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-hero {
+      view-timeline: --hero block;
+      animation: hero-sink linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+
+    .hero-caption {
+      animation: hero-lift linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 55%;
+    }
+  }
+}
+
+@keyframes hero-sink {
+  to {
+    opacity: 0.1;
+    transform: translateY(16%) scale(0.9);
+  }
+}
+
+@keyframes hero-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-60%);
   }
 }
 

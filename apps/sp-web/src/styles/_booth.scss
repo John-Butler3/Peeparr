@@ -66,6 +66,14 @@
   --yt-radius-sm: 8px;
   --yt-radius: 14px;
   --yt-radius-lg: 20px;
+  // Controls come in three sizes, all pills on the same soft fill: fields and
+  // standalone buttons; chips, row and page buttons; buttons on a card.
+  --ctl-field: 40px;
+  --ctl-row: 36px;
+  --ctl-card: 28px;
+  --ctl-bg: rgb(239 230 224 / 8%);
+  --ctl-bg-hover: rgb(239 230 224 / 14%);
+  --ctl-on-image: rgb(18 7 9 / 58%);
   // Quick out, long settle: everything that moves uses it.
   --booth-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --yt-ease: var(--booth-ease);
@@ -323,12 +331,12 @@ app-home-page .rail-head h2 {
   }
 }
 
-// Scene cards (grids and rows) rise and settle into place as they scroll in.
+// Scene grids: cards rise and settle into place as they scroll in.
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :is(.route-view main > .grid, .route-view main > section.grid, app-home-page .rail-track) > * {
+    :is(.route-view main > .grid, .route-view main > section.grid) > * {
       animation: booth-card-in linear both;
-      animation-timeline: view(inline block);
+      animation-timeline: view();
       animation-range: entry 0% entry 60%;
     }
   }
@@ -423,5 +431,148 @@ app-home-page .rail-viewport {
   .route-view .app-page-header__copy h1,
   .route-view .shell-head h1 {
     animation: none;
+  }
+}
+
+// ---- Tidy: one family of controls -------------------------------------------
+
+:is(
+  .app-sort-toggle-option,
+  .filter-toggle,
+  .app-filters-toggle-button,
+  .reset-filters-button,
+  app-settings-page .settings-nav-link,
+  .app-chip,
+  .chip,
+  .filter-chip
+) {
+  box-sizing: border-box;
+  min-height: var(--ctl-row) !important;
+  height: var(--ctl-row);
+  border-radius: 999px !important;
+  font-size: 0.875rem !important;
+}
+
+:is(
+  .retry-button,
+  .primary-button,
+  .text-button,
+  .primary-link,
+  .secondary-link,
+  .secondary-action,
+  .load-more-images,
+  .create-button,
+  .p-button
+) {
+  min-height: var(--ctl-row) !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  transition:
+    background-color var(--motion-quick) var(--booth-ease),
+    transform var(--motion-quick) var(--booth-ease) !important;
+}
+
+:is(.primary-link.small, .secondary-link.small, .secondary-action.compact) {
+  min-height: var(--ctl-row) !important;
+}
+
+:is(
+    .retry-button,
+    .primary-button,
+    .primary-link,
+    .secondary-link,
+    .secondary-action,
+    .create-button,
+    .p-button
+  ):not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.p-button.p-button-icon-only {
+  width: var(--ctl-row) !important;
+  height: var(--ctl-row) !important;
+  min-width: var(--ctl-row) !important;
+}
+
+:is(.library-search-input, .route-view input[type='search']) {
+  box-sizing: border-box;
+  height: var(--ctl-field) !important;
+}
+
+// Desktop top bar: the search field and its button read as one pill.
+.masthead-search-input {
+  height: var(--ctl-field) !important;
+  border-radius: 999px 0 0 999px !important;
+}
+
+.masthead-search-button {
+  height: var(--ctl-field) !important;
+  border: 0 !important;
+  border-radius: 0 999px 999px 0 !important;
+  background: var(--ctl-bg-hover) !important;
+}
+
+// ---- Scroll stage (Home) ---------------------------------------------------
+
+// What follows the banner scrolls over it as it sinks back.
+app-home-page :is(.hero-search-bar, .rail-section) {
+  position: relative;
+  z-index: 1;
+}
+
+// Row titles stay put while their row goes by: under the top bar when it's
+// showing, under the status bar when it has slid away.
+app-home-page .rail-head {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  padding-block: 8px;
+  background: linear-gradient(var(--app-bg) 72%, transparent);
+  transition: top var(--motion-base) var(--booth-ease);
+}
+
+html:has(.masthead:not(.is-hidden)) app-home-page .rail-head {
+  top: calc(var(--shell-masthead-h, 56px) + env(safe-area-inset-top, 0px));
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    // Each row's cards tip up from below as the row arrives, one after the
+    // other along the row.
+    // (Timed by the whole row against the page: a card's own position is
+    // measured inside its sideways-scrolling row, which never moves down.)
+    app-home-page .rail-section {
+      view-timeline: --booth-row block;
+    }
+
+    app-home-page .rail-track {
+      perspective: 900px;
+    }
+
+    app-home-page .rail-track > * {
+      transform-origin: 50% 100%;
+      animation: booth-tilt-in linear both;
+      animation-timeline: --booth-row;
+      animation-range: entry 0% entry 70%;
+    }
+
+    app-home-page .rail-track > :nth-child(2) {
+      animation-range: entry 8% entry 80%;
+    }
+
+    app-home-page .rail-track > :nth-child(n + 3) {
+      animation-range: entry 16% entry 90%;
+    }
+  }
+}
+
+@keyframes booth-tilt-in {
+  from {
+    opacity: 0;
+    transform: rotateX(22deg) translateY(36px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

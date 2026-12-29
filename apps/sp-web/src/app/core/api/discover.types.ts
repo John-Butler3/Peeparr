@@ -1,12 +1,7 @@
 import { CatalogProviderType } from './integrations.types';
 
 export type SceneStatusState =
-  | 'NOT_REQUESTED'
-  | 'REQUESTED'
-  | 'DOWNLOADING'
-  | 'IMPORT_PENDING'
-  | 'AVAILABLE'
-  | 'FAILED';
+  'NOT_REQUESTED' | 'REQUESTED' | 'DOWNLOADING' | 'IMPORT_PENDING' | 'AVAILABLE' | 'FAILED';
 
 export interface PerformerMonitoringState {
   monitored: boolean;
@@ -309,6 +304,8 @@ export interface StudioFeedItem {
   name: string;
   isFavorite: boolean;
   imageUrl: string | null;
+  /** Popular sites only: the site's newest scene picture. */
+  latestSceneImageUrl?: string | null;
   parentStudio: StudioFeedChild | null;
   childStudios: StudioFeedChild[];
 }

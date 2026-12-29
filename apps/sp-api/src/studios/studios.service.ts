@@ -14,6 +14,13 @@ export class StudiosService {
   private static readonly DEFAULT_PER_PAGE = 24;
   private static readonly DEFAULT_SORT: StudioSort = 'NAME';
   private static readonly DEFAULT_DIRECTION: StashdbSortDirection = 'ASC';
+  private static readonly LATEST_IMAGE_TTL_MS = 3 * 60 * 60 * 1000;
+
+  /** Each popular site's newest scene picture, by site id. */
+  private readonly latestImages = new Map<
+    string,
+    { url: string | null; at: number }
+  >();
 
   constructor(
     private readonly catalogProviderService: CatalogProviderService,
@@ -39,9 +46,13 @@ export class StudiosService {
     if (sites.length === 0) {
       return empty;
     }
-    const favoriteIds = await this.studioFavoritesService.getFavoriteIds(
-      sites.map((site) => site.id),
-    );
+    const [favoriteIds, latestImages] = await Promise.all([
+      this.studioFavoritesService.getFavoriteIds(sites.map((site) => site.id)),
+      this.getLatestSceneImages(
+        sites.map((site) => site.id),
+        catalogProvider,
+      ),
+    ]);
     return {
       total: sites.length,
       page: 1,
@@ -52,10 +63,55 @@ export class StudiosService {
         name: site.name,
         isFavorite: site.isFavorite || favoriteIds.has(site.id),
         imageUrl: site.imageUrl,
+        latestSceneImageUrl: latestImages.get(site.id) ?? null,
         parentStudio: site.parentStudio,
         childStudios: site.childStudios,
       })),
     };
+  }
+
+  /**
+   * The newest scene's picture for each site (one scene per site, a few
+   * sites at a time to go easy on the API), kept for a few hours. A site
+   * that fails just has none.
+   */
+  private async getLatestSceneImages(
+    siteIds: string[],
+    config: { baseUrl: string; apiKey: string | null },
+  ): Promise<Map<string, string | null>> {
+    const now = Date.now();
+    const stale = siteIds.filter((id) => {
+      const cached = this.latestImages.get(id);
+      return !cached || now - cached.at > StudiosService.LATEST_IMAGE_TTL_MS;
+    });
+    if (stale.length > 0) {
+      const adapter =
+        await this.catalogProviderService.getConfiguredCatalogAdapter();
+      for (let index = 0; index < stale.length; index += 6) {
+        await Promise.all(
+          stale.slice(index, index + 6).map(async (siteId) => {
+            const url = await adapter
+              .getScenesBySort({
+                baseUrl: config.baseUrl,
+                apiKey: config.apiKey,
+                page: 1,
+                perPage: 1,
+                sort: 'DATE',
+                studioIds: [siteId],
+              })
+              .then((result) => result.scenes[0]?.imageUrl ?? null)
+              .catch(() => undefined);
+            // Failed: try again next time rather than remembering nothing.
+            if (url !== undefined) {
+              this.latestImages.set(siteId, { url, at: now });
+            }
+          }),
+        );
+      }
+    }
+    return new Map(
+      siteIds.map((id) => [id, this.latestImages.get(id)?.url ?? null]),
+    );
   }
 
   async getStudiosFeed(

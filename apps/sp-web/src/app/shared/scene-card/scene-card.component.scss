@@ -27,12 +27,14 @@ p {
 .mark-watched-button {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--ctl-card, 28px);
+  height: var(--ctl-card, 28px);
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(0 0 0 / 60%);
+  background: var(--ctl-on-image, rgb(0 0 0 / 55%));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #fff;
   cursor: pointer;
 }
@@ -46,12 +48,12 @@ p {
 .favorite-button {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--ctl-card, 28px);
+  height: var(--ctl-card, 28px);
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(0 0 0 / 55%);
+  background: var(--ctl-on-image, rgb(0 0 0 / 55%));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: #fff;
@@ -165,8 +167,8 @@ p {
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--ctl-card, 28px);
+  height: var(--ctl-card, 28px);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -338,9 +340,7 @@ a.byline-studio:hover {
   }
 
   .title-action {
-    width: 28px;
-    height: 28px;
-    margin-top: -4px;
+    margin-top: -3px;
   }
 
   .footer-pill {
