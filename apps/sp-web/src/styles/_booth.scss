@@ -576,3 +576,38 @@ html:has(.masthead:not(.is-hidden)) app-home-page .rail-head {
     transform: none;
   }
 }
+
+// ---- Site logos never blend in ------------------------------------------------
+
+// Logos sit on a tile picked to suit them (LogoContrastDirective), but logos
+// served from elsewhere often can't be read, and keep the default tile --
+// where a white logo would vanish into a light tile, or a black one into a
+// dark one. So every logo carries a thin outline in the opposite tone: dark
+// round anything on a light tile, light round anything on a dark one.
+:is(.channel-dock-avatar.is-logo, .tile-logo, .poster-site[data-logo-tone='dark']):not(
+  [data-logo-tone='light'],
+  [data-logo-tone='opaque']
+),
+app-studio-page img.child-image,
+app-studios-page img.studio-image {
+  background-color: #efe6e0 !important;
+}
+
+:is(.channel-dock-avatar.is-logo, .tile-logo, .poster-site[data-logo-tone='dark']):not(
+    [data-logo-tone='light'],
+    [data-logo-tone='opaque']
+  )
+  img,
+app-studio-page img.child-image,
+app-studios-page img.studio-image {
+  filter: drop-shadow(0 0 0.6px rgb(18 7 9 / 75%)) drop-shadow(0 0 2px rgb(18 7 9 / 35%));
+}
+
+:is(.channel-dock-avatar.is-logo, .tile-logo)[data-logo-tone='light'] {
+  background-color: #24111a !important;
+}
+
+:is(.channel-dock-avatar.is-logo, .tile-logo, .poster-site)[data-logo-tone='light'] img,
+.poster-site:not([data-logo-tone]) img {
+  filter: drop-shadow(0 0 0.6px rgb(239 230 224 / 70%)) drop-shadow(0 0 2px rgb(239 230 224 / 30%));
+}
