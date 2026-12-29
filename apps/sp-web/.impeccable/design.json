@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T00:00:00Z",
+  "extensions": {
+    "motion": {
+      "ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "quick": "140ms",
+      "base": "220ms",
+      "slow": "340ms",
+      "pageIn": "420ms rise 18px out of blur(6px)",
+      "flickerOn": "700ms steps(1,end): two stutters then steady",
+      "scrollStage": "Home banner sinks (exit range), row titles sticky, row cards tilt in on a named row view-timeline",
+      "reducedMotion": "flicker, drift, tilt, title rise, background glow and scroll stage all off"
+    },
+    "shadows": {
+      "live-glow": "0 0 6px rgb(255 0 51 / 70%), 0 0 18px rgb(255 0 51 / 35%)",
+      "bulb-glow": "0 0 6px rgb(255 207 122 / 85%), 0 0 14px rgb(255 207 122 / 40%)"
+    },
+    "breakpoints": {
+      "phone": "560px",
+      "tablet": "720px",
+      "desktop-carousel": "1000px"
+    },
+    "source": "src/styles/_booth.scss"
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9917badaa3767ed8d66823014dbb30af67054a35f1728fa3dea3ead723a3ebe6"
+  }
+}
