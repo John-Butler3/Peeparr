@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.12.0](https://github.com/John-Butler3/Peeparr/compare/v1.11.0...v1.12.0) (2026-12-29)
+
+
+### Features
+
+* Favourite scenes, favourites first, and suggestions from them ([3aa727b](https://github.com/John-Butler3/Peeparr/commit/3aa727be45d2e49810cde5c23461b36c68e2b976))
+* Suggestions in the banner, smarter suggestions, a livelier shuffle button ([885c742](https://github.com/John-Butler3/Peeparr/commit/885c742c3d75a067bfda665a7b606daee20b1c6d))
+* Tour only ever starts once, and iPhone Duo support ([cce4011](https://github.com/John-Butler3/Peeparr/commit/cce40111cf7b8867198e6e3572ef6fb6ad44a5bc))
+* **upcoming:** A month back, month tabs and day-to-day navigation ([50e0780](https://github.com/John-Butler3/Peeparr/commit/50e07802f754f3d9568c15e379e34d0ee1e9863d))
+* **web:** A fresh pick of "More like your favourites" on each return to Home ([3dc5cca](https://github.com/John-Butler3/Peeparr/commit/3dc5cca381e5487eb53acd1aa05d502ec423f5a2))
+* **web:** Download ring on the Acquisition icon, and a tidier Acquisition page ([42a55a0](https://github.com/John-Butler3/Peeparr/commit/42a55a054f3f1dbe4b54c49161df5d8f08a9dc65))
+* **web:** First-run walkthrough, with a way to skip it ([b4867e6](https://github.com/John-Butler3/Peeparr/commit/b4867e62d356ea0f74eadccd8dd2ead02f9a310f))
+* **web:** Full Whisparr download queue on the Acquisition page ([e857403](https://github.com/John-Butler3/Peeparr/commit/e857403a060af9fc97c6b7edbe6ae986f562873a))
+* **web:** Scrolling Home, tidy controls, portrait site cards ([052ec8a](https://github.com/John-Butler3/Peeparr/commit/052ec8a0d4be49e8aa4c84890a9f2181f261793e))
+
+
+### Bug Fixes
+
+* **api:** Ask TPDB for at most 25 scenes a request ([a1e6735](https://github.com/John-Butler3/Peeparr/commit/a1e6735269f535c32f90f89a3b511eba34ea0029))
+* **api:** Keep under TPDB's rate limit, and wait it out properly ([f4d5f63](https://github.com/John-Butler3/Peeparr/commit/f4d5f63e58b57da326d0aea54e3e8a0367d2725d))
+* **api:** Type the Whisparr queue entries ([d1b09f1](https://github.com/John-Butler3/Peeparr/commit/d1b09f193e7fefd4029ec44d99705749bda3b3b4))
+* Hearts tapped quickly stay put; a Cloudflare block shows TPDB as down ([387eecd](https://github.com/John-Butler3/Peeparr/commit/387eecd278f344a4c052db7857e09cf8ec27ee13))
+* **tpdb:** Stop rate limits and health polling marking ThePornDB as failed ([2a594c2](https://github.com/John-Butler3/Peeparr/commit/2a594c2b6e4f507a7caf57037cbaa2e6c8ee6333))
+* **web:** Banner scrolls away inside its frame; page colour matches the top bar ([22943b7](https://github.com/John-Butler3/Peeparr/commit/22943b7d5ee894f37af2373c6c78e04359eb7217))
+* **web:** Download queue laid out like the rest of the Acquisition page ([caf1821](https://github.com/John-Butler3/Peeparr/commit/caf18218d4086e5e1cc0a572de94ce899cfd5cae))
+* **web:** Glass behind the clock only once the top bar has gone ([faa79b4](https://github.com/John-Butler3/Peeparr/commit/faa79b455d38b2e56db45c26389d2729672c784c))
+* **web:** Logo sharp again under the iPhone clock ([63d31d4](https://github.com/John-Butler3/Peeparr/commit/63d31d4418cbf93f6610724685cd0fbd0d071de9))
+* **web:** Shuffle icon changes every 8 seconds, not every 2.6 ([2927e93](https://github.com/John-Butler3/Peeparr/commit/2927e933b61a60f64a123b64a3fdf054bc260965))
+
 ## [1.11.0](https://github.com/John-Butler3/Peeparr/compare/v1.10.0...v1.11.0) (2026-12-09)
 
 
